@@ -41,8 +41,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   padding-right: max(20px, env(safe-area-inset-right, 0px));
   pointer-events: none;
 }
-.brand { font-family: var(--f-display); font-size: 15px; line-height: 1.05; letter-spacing: -0.01em; text-transform: uppercase; }
-.brand b { color: var(--orange); font-weight: 400; }
+.brand { font-size: 20px; font-weight: 500; line-height: 1.2; color: #FFFFFF; }
 .count { font-family: var(--f-display); font-size: 15px; font-variant-numeric: tabular-nums; }
 .count span { color: var(--orange); }
 
@@ -78,12 +77,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .intro-skip { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); text-align: center;
   font-size: 13px; font-weight: 700; color: var(--fg); opacity: 0; transition: opacity .6s; pointer-events: none; z-index: 30; }
 .intro-labels .intro-skip { opacity: .7; }
-/* Figma 리캡1 logo (4472:1694): 131x44 mark + "UXO 8th Recap" 20px Medium, bottom-left during the intro */
-.intro-logo { position: absolute; z-index: 32; left: max(24px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 72px);
-  display: grid; justify-items: start; gap: 24px; pointer-events: none; opacity: 0; }
-.intro-logo img { display: block; width: 131px; height: 44px; }
-.intro-logo p { margin: 0; font-size: 20px; font-weight: 500; color: #FFFFFF; line-height: 1.2; }
-body:not(:has(.intro)) .intro-logo { display: none; }
 
 /* Q2 heart on the dial — Figma "리캡1" (402x874 frame, heart 318x294, measured against a 318px disc) */
 .disc.heart { background: none; padding: 0; border-radius: 0; color: var(--fg); }
@@ -219,37 +212,40 @@ body:not(:has(.intro)) .intro-logo { display: none; }
 @keyframes lift { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 .dot { position: absolute; border-radius: 50%; pointer-events: none; z-index: 1; }
 
-/* Guestbook */
-.gb .s-q { margin-top: 18px; }
-.gb .sheet-in { padding: calc(env(safe-area-inset-top, 0px) + 40px) 30px calc(env(safe-area-inset-bottom, 0px) + 22px); }
-.gb .s-bottom img { width: 24px; height: 66px; transform: scaleY(-1); }
-.gb .s-bottom span { font-size: 16px; font-weight: 400; }
-.gb-scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 16px -22px 0; padding: 0 22px 12px; touch-action: pan-y; overscroll-behavior: contain; }
-.gb-form { display: grid; gap: 8px; }
-.gb-form input, .gb-form textarea {
-  width: 100%; box-sizing: border-box; font: 400 16px var(--f-kr); color: var(--ink); background: var(--paper);
-  border: 0; border-radius: 18px; padding: 14px 16px; resize: none;
-}
-.gb-form textarea { min-height: 92px; line-height: 1.5; }
-.gb-form .row { display: flex; gap: 8px; align-items: center; }
-.gb-form .row input { flex: 1; min-width: 0; }
-.gb-send { flex: none; font-weight: 900; font-size: 16px; background: var(--ink); color: var(--paper); border-radius: 18px; padding: 14px 20px; }
-.gb-send:disabled { opacity: .45; }
-.gb-note { font-size: 13px; font-weight: 700; line-height: 1.5; margin: 2px 4px 0; min-height: 1.5em; opacity: .85; }
-.gb-note.err { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
-.gb-head { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 2px 10px; }
-.gb-head h3 { margin: 0; font-family: var(--f-display); font-size: 15px; font-weight: 400; letter-spacing: .02em; }
-.gb-head span { font-size: 13px; opacity: .8; font-variant-numeric: tabular-nums; }
-.gb-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.note-card { border-radius: 22px; padding: 14px 14px 12px; background: var(--c); color: var(--t); display: flex; flex-direction: column; gap: 8px; min-width: 0; position: relative;
-  animation: pop .55s cubic-bezier(.2,1.4,.4,1) both; }
-.note-card.wide { grid-column: span 2; }
-.note-msg { font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.note-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
-.note-meta b { font-weight: 900; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.note-del { font-size: 12px; opacity: .6; text-decoration: underline; }
-.gb-empty { grid-column: span 2; text-align: center; padding: 34px 10px; font-size: 14px; font-weight: 700; line-height: 1.6; border-radius: 22px; background: var(--bg); color: var(--fg); }
-.gb .s-bottom { touch-action: none; padding: 10px 0 2px; }
+/* Guestbook — Figma 방명록 (4473:1955 grid, 4513:2002 note): a 3-column puzzle; every message fills one piece */
+.gb-board { pointer-events: auto !important; text-align: left; }
+.gb-over { text-align: left; }
+.gb-grid { position: absolute; left: 0; top: 128px; width: 402px; height: 541px; border-radius: 100px; overflow: hidden auto; background: #000;
+  touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: none; }
+.gb-grid::-webkit-scrollbar { display: none; }
+.gb-inner { position: relative; width: 402px; }
+.gb-piece { position: absolute; display: block; overflow: visible; }
+.gb-piece path { fill: #555555; transition: fill .35s; }
+.gb-hit { position: absolute; width: 132px; height: 132px; padding: 0; border-radius: 6px; }
+.gb-hit:focus-visible { outline: 3px solid #FFF; outline-offset: -6px; }
+.gb-msg, .gb-name { position: absolute; margin: 0; font-size: 16px; font-weight: 400; line-height: 1.5; color: var(--pt, #FFF); pointer-events: none; }
+.gb-msg { width: 90px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.gb-name { width: 90px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gb-add { position: absolute; width: 132px; text-align: center; margin: 0; font-size: 16px; line-height: 1.5; color: #FFF; opacity: .85; pointer-events: none; }
+.gb-status { position: absolute; left: 0; right: 0; top: 380px; margin: 0; text-align: center; font-size: 16px; color: #FFF; opacity: .75; pointer-events: none; }
+.gb-over { position: absolute; inset: 0; translate: none; z-index: 5; border-radius: inherit; background: var(--nc); color: var(--nt); touch-action: pan-y;
+  animation: gbIn .38s cubic-bezier(.2,1,.3,1) both; }
+@keyframes gbIn { from { opacity: 0; transform: scale(.96); } }
+.gb-over > .t-board { position: absolute; top: 50%; left: 50%; width: 402px; height: 874px; translate: -50% -50%; scale: var(--bs, 1); pointer-events: auto; }
+.gb-over .t-board > * { position: absolute; }
+.gb-over .gb-o-name { width: 332px; } .gb-over .gb-o-msg { width: 332px; }
+.gb-o-name, .gb-over input.gb-o-name { left: 45px; top: 136px; max-width: 332px; margin: 0; font-size: 48px; line-height: 1.5; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 8px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gb-o-msg, .gb-over textarea.gb-o-msg { left: 45px; top: 218px; width: 332px; margin: 0; font-size: 32px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 528px; overflow: auto; }
+.gb-over input, .gb-over textarea { font-family: inherit; line-height: 1.5; color: inherit; background: transparent; border: 0; padding: 0; outline: none; resize: none; }
+.gb-over input::placeholder, .gb-over textarea::placeholder { color: currentColor; opacity: .5; }
+.gb-over textarea.gb-o-msg { height: 432px; }
+.gb-o-row { left: 45px; right: 45px; top: 700px; display: flex; gap: 10px; align-items: center; }
+.gb-o-row button { font-size: 18px; font-weight: 600; padding: 12px 22px; border-radius: 99px; background: var(--nt); color: var(--nc); }
+.gb-o-row button.ghost { background: transparent; color: var(--nt); padding: 12px 4px; text-decoration: underline; text-underline-offset: 4px; font-weight: 400; }
+.gb-o-row button:disabled { opacity: .45; }
+.gb-o-note { left: 45px; right: 45px; top: 760px; margin: 0; font-size: 15px; line-height: 1.5; min-height: 1.5em; }
+.gb-o-back { left: 0; right: 0; top: 813px; margin: 0; text-align: center; font-size: 16px; line-height: 1.5; opacity: .75; }
 .grab { touch-action: none; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -260,7 +256,7 @@ body:not(:has(.intro)) .intro-logo { display: none; }
 
 <main id="app" aria-label="UXO 8기 연말결산">
   <header class="top">
-    <div class="brand">UXO <b>8th</b><br>Year-end 2026</div>
+    <div class="brand">UXO 8th Recap</div>
     <div class="count" aria-live="polite"><span id="cur">1</span> / 8</div>
   </header>
   <div id="dial"></div>
@@ -270,7 +266,6 @@ body:not(:has(.intro)) .intro-logo { display: none; }
   </div>
   <nav class="pips" id="pips" aria-label="질문 선택"></nav>
   <p class="intro-skip">탭하면 바로 시작해요</p>
-  <div class="intro-logo" id="introLogo" aria-label="UXO 8th Recap"><img src="assets/uxo-logo.svg" width="131" height="44" alt=""><p>UXO 8th Recap</p></div>
 </main>
 <div id="probe"></div>
 <div id="sheet" hidden role="dialog" aria-modal="true"></div>
@@ -332,7 +327,7 @@ const PAL = {
   earlybird: { c: "#FF4B4B", t: "#FFFFFF", dark: true, chipBg: "#FFB2B2", chip: "#BE001D" }, // Figma 얼리버드
   moment:  { c: "#9CF0E1", t: "#080909", chipBg: "#FFFFFF", chip: "#4AC7B1", arrow: "assets/arrow-ink.svg" }, // Figma 감동의 순간
   talk:    { c: "#84EF13", t: "#080909", chipBg: "#EAFFD3", chip: "#7BC928", arrow: "assets/arrow-ink.svg" },   // Figma 입담꾼
-  guest:   { c: "#276EFF", t: "#080909", arrow: "assets/arrow-ink.svg" },                                         // Figma 방명록
+  guest:   { c: "#000000", t: "#FFFFFF", dark: true, chipBg: "#C8DAFF", chip: "#2058CB", tint: "#276EFF" },     // Figma 방명록 (퍼즐)
   yellow:  { c: "#FFDA35", t: "#000000", chipBg: "#FFF8DF", chip: "#D5A300" }, // Figma 재정왕 coin
   coral:   { c: "#EF5D56", t: "#141414" },
   magenta: { c: "#EA16FF", t: "#FFFFFF", dark: true },
@@ -379,6 +374,10 @@ const ART = {
       { src: "assets/talk-body.svg", cx: 200.84, cy: 379.84, w: 317.67, h: 317.67 },
     ],
   },
+  guest: { // 8th의 한마디 (Figma 4473:1973) — a puzzle piece
+    chipsAt: [270, 263],
+    parts: [{ src: "assets/gb-puzzle.svg", cx: 216.4, cy: 421.4, w: 290.27, h: 283.33, rot: 6.58 }],
+  },
   ppt: { // PPT로 만리장성을 쌓았다구요? (Figma 4469:1601)
     chipsAt: [35, 205], radius: 0,
     parts: [
@@ -424,14 +423,14 @@ function artEl(spec) {
 }
 
 const ITEMS = [
-  { no: "Q1", tag: "재정 지킴이", chips: ["UXO의", "큰 손은?"], union: ["assets/big-hand-chips.svg", 85], q: "UXO 8기 재정에 가장 도움이 많이 된 사람은 누구일까요?", pal: PAL.yellow, coin: true },
-  { no: "Q2", tag: "베스트 커플", chips: ["UXO의", "베스트 커플은?"], union: ["assets/best-couple-chips.svg", 121], q: "UXO 8기에서 가장 많이 같은 팀이 된 베스트 커플은 누구일까요?", pal: PAL.magenta, heart: true },
   { no: "Q3", tag: "함께 보낸 시간", chips: ["우리가", "함께 보낸 시간"], union: ["assets/together-chips.svg", 116], q: "우리가 함께 보낸 시간", pal: PAL.together, art: ART.together },
-  { no: "Q4", tag: "얼리버드", chips: ["UXO의", "얼리버드는?"], union: ["assets/earlybird-chips.svg", 106], q: "UXO 8기의 일찍 일어나는 새는 누구일까요?", pal: PAL.earlybird, art: ART.earlybird },
+  { no: "Q2", tag: "베스트 커플", chips: ["UXO의", "베스트 커플은?"], union: ["assets/best-couple-chips.svg", 121], q: "UXO 8기에서 가장 많이 같은 팀이 된 베스트 커플은 누구일까요?", pal: PAL.magenta, heart: true },
+  { no: "Q1", tag: "재정 지킴이", chips: ["UXO의", "큰 손은?"], union: ["assets/big-hand-chips.svg", 85], q: "UXO 8기 재정에 가장 도움이 많이 된 사람은 누구일까요?", pal: PAL.yellow, coin: true },
   { no: "Q5", tag: "PPT 장인", chips: ["PPT로", "만리장성을 쌓았다구요?"], union: ["assets/ppt-chips.svg", 166, 52, 14, 25], q: "UXO 8기에서 PPT 장수가 가장 많았던 팀은 어디일까요?", pal: PAL.violet, art: ART.ppt },
-  { no: "Q6", tag: "감동의 순간", chips: ["가장", "감동의 순간은?"], union: ["assets/moment-chips.svg", 121, 51, 17, 24], q: "가장 감동의 순간은?", pal: PAL.moment, art: ART.moment },
+  { no: "Q4", tag: "얼리버드", chips: ["UXO의", "얼리버드는?"], union: ["assets/earlybird-chips.svg", 106], q: "UXO 8기의 일찍 일어나는 새는 누구일까요?", pal: PAL.earlybird, art: ART.earlybird },
   { no: "Q7", tag: "입담꾼", chips: ["UXO의", "입담꾼은?"], union: ["assets/talk-chips.svg", 94], q: "UXO의 입담꾼은?", pal: PAL.talk, art: ART.talk },
-  { no: "GB", tag: "방명록", q: "UXO 8기에게 한마디 남겨주세요", pal: PAL.guest, guestbook: true },
+  { no: "Q6", tag: "감동의 순간", chips: ["가장", "감동의 순간은?"], union: ["assets/moment-chips.svg", 121, 51, 17, 24], q: "가장 감동의 순간은?", pal: PAL.moment, art: ART.moment },
+  { no: "GB", tag: "방명록", chips: ["8th의", "한마디"], union: ["assets/gb-chips.svg", 74, 51, 17, 24], q: "8th의 한마디", pal: PAL.guest, art: ART.guest, guestbook: true },
 ];
 const N = ITEMS.length;
 const STEP = Math.PI * 2 / N;
@@ -461,9 +460,7 @@ const discs = ITEMS.map((it, i) => {
   paint(b, it.pal);
   b.dataset.i = i;
   b.setAttribute("aria-label", it.guestbook ? "방명록 열기" : `${it.no} ${it.q}`);
-  if (it.guestbook) {
-    b.innerHTML = `<span class="d-no">8 / 8</span><span class="d-big">GUEST<br>BOOK</span><span class="d-sub">방명록 남기기</span><span class="d-pull">↓</span>`;
-  } else if (it.art) {
+  if (it.art) {
     b.classList.add("art");
     const ch = chipsEl(it);
     ch.style.left = pct(it.art.chipsAt[0] - ARTBOX.x); ch.style.top = pct(it.art.chipsAt[1] - ARTBOX.y);
@@ -484,7 +481,7 @@ const discs = ITEMS.map((it, i) => {
 });
 const pips = ITEMS.map((it, i) => {
   const p = document.createElement("button");
-  p.className = "pip"; paint(p, it.pal); p.setAttribute("aria-label", it.guestbook ? "방명록" : it.no);
+  p.className = "pip"; paint(p, it.pal); if (it.pal.tint) p.style.setProperty("--c", it.pal.tint); p.setAttribute("aria-label", it.guestbook ? "방명록" : it.no);
   p.addEventListener("click", (e) => { e.stopPropagation(); goTo(i); });
   pipsEl.appendChild(p); return p;
 });
@@ -602,12 +599,6 @@ function introPose(i) {
     op: clamp01(enter * 2.5),
   };
 }
-const introLogo = document.getElementById("introLogo");
-function logoTick() { // fade + rise in after the shapes, leave as the zoom starts
-  const t = intro.now, inn = easeOutCubic(clamp01((t - 1.4) / 0.9)), out = clamp01((t - intro.zoomAt) / 0.45);
-  introLogo.style.opacity = inn * (1 - out);
-  introLogo.style.transform = `translateY(${(1 - inn) * 18 - out * 10}px)`;
-}
 function introMix(i) { // 0 = cluster, 1 = dial; Q1 lands first
   const z = clamp01((intro.now - intro.zoomAt) / INTRO_ZOOM);
   const d = i === 0 ? 0 : 0.14 + 0.025 * i;
@@ -617,7 +608,7 @@ function introTick(ts) {
   if (!intro.t0) intro.t0 = ts;
   intro.now = (ts - intro.t0) / 1000;
   if (intro.now >= intro.zoomAt + INTRO_ZOOM * 0.55) app.classList.remove("intro-labels");
-  render(); logoTick();
+  render();
   if (intro.now < intro.zoomAt + INTRO_ZOOM) { intro.raf = requestAnimationFrame(introTick); return; }
   intro.on = false; app.classList.remove("intro"); render();
 }
@@ -768,7 +759,7 @@ let sg = null;
 sheet.addEventListener("pointerdown", (e) => {
   if (busy) return;
   if (e.target.closest("button, input, textarea, a")) return;
-  if (sheet.classList.contains("gb") && !e.target.closest(".grab")) return;
+  if (sheet.classList.contains("gb") && e.target.closest(".gb-grid, .gb-over")) return;
   sg = { y: e.clientY, s: [[e.timeStamp, e.clientY]] };
   sheet.setPointerCapture(e.pointerId);
 });
@@ -963,86 +954,137 @@ async function supabaseBackend() {
   };
 }
 let entries = [], gbState = "loading", unsubGB = null, gbCanRemove = false;
-let gbList = null, gbCount = null, gbNote = null;
+let gbInner = null, gbStatus = null, gbOpenId = null;
+
+// Puzzle pieces exported from Figma (Frame 4511:409): [w, h, path] per column for the top / middle / bottom rows.
+const GB_PIECES = {"0":{"top":[162.749,159.382,"M131.497 48.4601C131.914 33.2948 132.097 15.2268 131.667 0.0884988L0.0402826 0L0 132.455L48.9321 132.419C40.7608 159.261 77.7644 170.573 86.1328 145.11C87.5937 140.662 87.0572 136.57 85.2963 132.369C100.192 132.486 115.089 132.517 129.986 132.459L131.257 132.333L131.259 132.331C131.419 132.109 131.579 131.886 131.739 131.66C131.616 118.194 131.743 104.724 131.763 91.2581C131.765 89.5901 131.762 87.9298 131.73 86.2618C135.712 87.5539 138.742 88.7208 143.03 88.5485C154.693 88.0708 163.688 77.0208 162.67 65.5675C161.946 57.4151 155.923 49.764 147.97 47.583C142.53 46.0989 136.798 46.9056 131.497 48.4601Z"],"mid":[162.749,159.382,"M131.667 0.170648C118.154 -0.014858 103.168 0.592915 89.9189 0C90.1172 7.54861 89.0895 13.4864 83.756 19.1517C75.2617 28.1746 59.7156 28.2091 51.1091 19.4128C46.6965 14.8209 44.2825 8.66557 44.3967 2.29575C44.4135 1.57994 44.4484 0.864534 44.5019 0.150296L0.0402826 0.0821948L0 132.469L48.9321 132.433C40.7608 159.261 77.7644 170.568 86.1328 145.117C87.5937 140.671 87.0572 136.582 85.2963 132.382C100.192 132.5 115.089 132.531 129.986 132.472L131.257 132.347C131.418 132.124 131.579 131.901 131.739 131.674C131.616 118.215 131.743 104.752 131.763 91.2933C131.765 89.6261 131.762 87.9667 131.73 86.2995C135.712 87.591 138.742 88.7572 143.03 88.585C154.693 88.1075 163.688 77.0633 162.67 65.6159C161.946 57.4677 155.923 49.8205 147.97 47.6406C142.53 46.1574 136.798 46.9636 131.497 48.5173C131.914 33.3598 132.097 15.3011 131.667 0.170648Z"],"bot":[162.749,132.671,"M132 0.170603C118.487 -0.0148541 103.5 0.592759 90.2514 0C90.4497 7.54662 89.0895 13.7096 83.756 19.3735C75.2617 28.394 59.7156 28.4284 51.1091 19.6344C46.6965 15.0438 44.2825 8.89004 44.3967 2.52189C44.4135 1.80628 44.7809 0.864306 44.8345 0.150257L0.372833 0.0821732L0 132.66L131.763 132.671C131.763 119.132 131.743 104.951 131.763 91.496C131.765 89.8292 131.762 88.1703 131.73 86.5035C135.712 87.7947 138.742 88.9606 143.03 88.7885C154.693 88.3111 163.688 77.2698 162.67 65.8254C161.946 57.6794 155.923 50.0342 147.97 47.8548C142.53 46.372 136.798 47.178 131.497 48.7313L131.515 48.0746C131.928 33.0518 132.424 15.0792 132 0.170603Z"]},"1":{"top":[163.871,159.382,"M132.454 48.6602L132.452 0.0789295L0.130799 0L0.27858 28.3605C0.297003 32.1603 0.529824 40.0859 0.0872801 43.7243C15.7319 41.231 28.305 47.9724 31.3135 64.5191C32.3526 70.2327 29.5684 77.6112 26.2448 82.2579C19.2045 91.0003 10.4465 93.1575 0.077495 90.414C0.0739672 104.116 -0.136539 118.462 0.151565 132.113L48.996 132.191C47.2156 137.584 46.5563 142.946 49.4389 148.035C61.8948 170.014 92.8929 157.547 85.9043 132.117C100.814 132.387 117.068 132.297 132.023 132.144C132.928 130.921 132.305 90.7697 132.63 85.4781C149.843 95.5961 168.078 78.2287 163.011 61.4513C161.413 55.9878 157.656 51.4037 152.604 48.754C147.189 45.9754 140.877 45.5025 135.107 47.4409C134.24 47.7418 133.27 48.2303 132.454 48.6602Z"],"mid":[163.871,159.382,"M90.3148 0C104.15 0.417913 118.519 -0.00392117 132.452 0.174571L132.454 48.7267C133.27 48.297 134.24 47.8088 135.107 47.5081C140.877 45.5709 147.189 46.0434 152.604 48.8204C157.656 51.4685 161.413 56.0499 163.011 61.5101C168.078 78.2774 149.843 95.6344 132.63 85.5225C132.305 90.8109 132.928 130.938 132.023 132.161C117.068 132.313 100.814 132.403 85.9043 132.133C92.8929 157.548 61.8948 170.007 49.4389 148.041C46.5563 142.956 47.2156 137.598 48.996 132.208L0.151565 132.13C-0.136539 118.487 0.0739672 104.149 0.077495 90.4554C10.4465 93.1973 19.2045 91.0413 26.2448 82.3042C29.5684 77.6603 32.3526 70.2863 31.3135 64.5761C28.305 48.0393 15.7319 41.3019 0.0872801 43.7937C0.529824 40.1575 0.297003 32.2367 0.27858 28.4391L0.130799 0.0956884L44.3695 0.0929469C43.4989 6.93148 46.2592 15.9892 51.6277 20.277C69.4592 34.5176 91.6518 22.2662 90.3148 0Z"],"bot":[163.871,132.444,"M132.452 0.174986C118.519 -0.0039305 104.15 0.418907 90.3148 0C91.6519 22.3192 69.4592 34.5998 51.6277 20.3252C46.2592 16.0273 43.4989 6.94798 44.3695 0.0931682L0.130799 0.0959161L0.27858 28.5068C0.297003 32.3134 0.529824 40.2531 0.0872801 43.898C15.7319 41.4002 28.305 48.1536 31.3135 64.7298C32.3526 70.4536 29.5684 77.8451 26.2448 82.5001C19.2045 91.258 10.4465 93.4191 0.077495 90.6707C0.0739672 104.397 -0.136539 118.769 0.151565 132.444H132.63V85.7261C149.843 95.8621 168.078 78.4637 163.011 61.6565C161.413 56.1833 157.656 51.591 152.604 48.9366C147.189 46.153 140.877 45.6793 135.107 47.6212C134.24 47.9226 133.27 48.412 132.454 48.8427L132.452 0.174986Z"]},"2":{"top":[132.444,159.382,"M132.193 47.8508L132.197 0.126341L0.107435 0L0.0976222 43.5755C8.91807 42.5154 15.044 42.4333 22.5528 48.1363C27.7459 52.083 30.6667 57.9307 31.4117 64.3847C32.1497 71.0812 30.1805 77.7934 25.9402 83.0387C19.2046 91.3507 10.2073 93.6155 0.190169 90.4941C-0.201939 104.153 0.149773 118.583 0.0537064 132.336C16.0811 132.324 32.8523 132.57 48.8036 132.25C38.7931 156.548 75.9296 171.674 85.2696 146.147C87.3321 140.503 87.1282 137.726 85.1206 132.195C98.0209 132.637 112.686 132.32 125.723 132.3L132.213 132.328C132.166 119.001 132.444 100.024 132.444 86.4809L132.193 47.8508Z"],"mid":[132.444,159.382,"M132.197 0.236857C118.634 0.0543155 102.852 0.693421 89.6651 0C92.2099 35.6037 40.6909 33.5125 44.2552 0.185277C29.7758 0.170423 14.5178 0.407672 0.107435 0.110603L0.0976223 43.6558C8.91807 42.5965 15.044 42.5145 22.5528 48.2135C27.7459 52.1575 30.6667 58.0011 31.4117 64.4506C32.1497 71.1425 30.1805 77.85 25.9402 83.0917C19.2046 91.3979 10.2073 93.6611 0.190169 90.5419C-0.201939 104.191 0.149773 118.611 0.0537064 132.354C16.0811 132.343 32.8523 132.589 48.8036 132.268C38.7931 156.55 75.9296 171.665 85.2696 146.156C87.3321 140.516 87.1282 137.741 85.1206 132.214C98.0209 132.655 112.686 132.339 125.723 132.319L132.213 132.347C132.166 119.029 132.444 100.065 132.444 86.5314L132.193 47.9282L132.197 0.236857Z"],"bot":[132.428,132.444,"M132.428 0.237017C118.842 0.0543523 103.032 0.693891 89.822 0C92.3712 35.6278 40.7621 33.5352 44.3326 0.185402C29.8279 0.170539 14.5432 0.407948 0.107623 0.110678L0.0977931 43.6854C8.93368 42.6254 15.0703 42.5433 22.5923 48.2462C27.7944 52.1928 30.7204 58.0404 31.4667 64.4943C32.2059 71.1907 30.2333 77.9028 25.9856 83.148C19.2382 91.4598 10.2252 93.7245 0.190501 90.6032C-0.202292 104.262 0.150035 118.691 0.0538004 132.444L132.428 132.436V0.237017Z"]}};
+const GB_COLX = [0, 134.6885, 270.3774], GB_ROW = 136.17, GB_MIN_ROWS = 4;
+// piece colours: Figma pink + sky first, then the rest of the recap palette
+const GB_COLORS = [["#FF2882", "#FFFFFF"], ["#90E2FF", "#080909"], ["#84EF13", "#080909"], ["#FFDA35", "#080909"],
+  ["#6320FF", "#FFFFFF"], ["#FF4006", "#FFFFFF"], ["#9CF0E1", "#080909"], ["#276EFF", "#FFFFFF"], ["#EA16FF", "#FFFFFF"]];
+const SVGNS = "http://www.w3.org/2000/svg";
 
 function buildGuestbook() {
-  const w = el("div", "sheet-in");
-  const top = el("div", "s-top grab");
-  top.append(el("span", "s-no", "8 / 8 · 방명록"));
-  const x = el("button", "s-x", "✕"); x.setAttribute("aria-label", "닫기"); x.onclick = () => closeCard();
-  top.append(x);
-  const q = el("h2", "s-q grab", "UXO 8기에게\n한마디 남겨주세요"); q.style.whiteSpace = "pre-line";
-  w.append(top, q);
-
-  const sc = el("div", "gb-scroll");
-  const form = el("form", "gb-form");
-  form.innerHTML = `<textarea id="gb-msg" maxlength="200" placeholder="한 해 동안 고마웠던 마음, 9기에게 하고 싶은 말…" aria-label="방명록 내용"></textarea>
-    <div class="row"><input id="gb-name" maxlength="16" placeholder="이름" aria-label="이름" autocomplete="nickname"><button class="gb-send" type="submit">남기기</button></div>`;
-  gbNote = el("p", "gb-note");
-  const head = el("div", "gb-head");
-  head.append(el("h3", null, "MESSAGES")); gbCount = el("span"); head.append(gbCount);
-  gbList = el("div", "gb-list");
-  sc.append(form, gbNote, head, gbList);
-  w.append(sc);
-
-  const bottom = el("div", "s-bottom grab");
-  bottom.append(img(ITEMS[N - 1].pal.arrow || "assets/arrow.svg", "", 24, 66), el("span", null, "여기를 위로 올려서 닫아주세요"));
-  w.append(bottom);
-
-  const nameIn = form.querySelector("#gb-name"), msgIn = form.querySelector("#gb-msg"), send = form.querySelector(".gb-send");
-  try { nameIn.value = localStorage.getItem("uxo-gb-name") || ""; } catch {}
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const name = nameIn.value.trim(), msg = msgIn.value.trim();
-    if (!name || !msg) { setNote(!name ? "이름을 적어주세요." : "남길 말을 적어주세요.", true); return; }
-    const be = await gbBackend();
-    if (!be) { setNote("지금은 방명록에 연결할 수 없어요.", true); return; }
-    send.disabled = true; setNote("남기는 중…");
-    try {
-      await be.add(name, msg);
-      msgIn.value = ""; setNote("남겼어요. 고마워요!");
-      try { localStorage.setItem("uxo-gb-name", name); } catch {}
-      sc.scrollTo({ top: head.offsetTop - 10, behavior: reduce ? "auto" : "smooth" });
-    } catch (err) {
-      const c = err && err.code;
-      setNote(c === "permission_denied" || c === "not_granted" || c === "42501" ? "이 링크 권한으로는 방명록을 쓸 수 없어요. 링크를 공유한 사람에게 쓰기 권한을 요청해주세요." : "저장하지 못했어요. 잠시 후 다시 눌러주세요.", true);
-    } finally { send.disabled = false; }
-  });
-
+  const w = el("div", "sheet-in tpl");
+  const b = el("div", "t-board gb-board");
+  b.style.setProperty("--bs", boardScale());
+  const grid = el("div", "gb-grid");
+  gbInner = el("div", "gb-inner");
+  grid.append(gbInner);
+  gbStatus = el("p", "gb-status");
+  b.append(grid, gbStatus);
+  const x = el("button", "s-x t-x", "✕"); x.setAttribute("aria-label", "닫기"); x.onclick = () => closeCard();
+  w.append(b, img("assets/arrow.svg", "t-arrow grab", 24, 66), el("p", "t-close grab", "위로 올려서 닫아주세요"), x);
+  gbOpenId = null;
   renderEntries();
   subscribeGB();
   return w;
 }
-function setNote(t, err) { if (!gbNote) return; gbNote.textContent = t; gbNote.classList.toggle("err", !!err); }
 
-function fmt(ts) { const d = new Date(ts); return isNaN(d) ? "" : `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, "0")}`; }
+function pieceSvg(col, kind, fill) {
+  const [pw, ph, d] = GB_PIECES[col][kind];
+  const svg = document.createElementNS(SVGNS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${pw} ${ph}`); svg.setAttribute("width", pw); svg.setAttribute("height", ph);
+  svg.setAttribute("class", "gb-piece"); svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(SVGNS, "path"); path.setAttribute("d", d);
+  if (fill) path.style.fill = fill;
+  svg.append(path); return svg;
+}
+
 function renderEntries() {
-  if (!gbList || !gbList.isConnected) return;
-  gbList.textContent = "";
-  gbCount.textContent = entries.length ? entries.length + "개" : "";
-  if (!entries.length) {
-    const msg = gbState === "loading" ? "방명록을 불러오는 중이에요…" :
-      gbState === "slow" ? "방명록에 아직 연결하지 못했어요. 잠시 기다려주세요." :
-      gbState === "off" ? "지금은 방명록에 연결할 수 없어요." :
-      gbState === "error" ? "방명록을 불러오지 못했어요. 페이지를 다시 열어주세요." :
-      "아직 아무도 남기지 않았어요.\n첫 번째 메시지를 남겨주세요!";
-    const e = el("div", "gb-empty", msg); e.style.whiteSpace = "pre-line"; gbList.append(e); return;
-  }
-  const cardPals = Object.values(PAL).filter((p) => p !== PAL.magenta && p !== PAL.guest);
-  entries.forEach((en, k) => {
-    const c = el("article", "note-card" + ((en.msg || "").length > 48 ? " wide" : ""));
-    paint(c, cardPals[k % cardPals.length]);
-    c.append(el("div", "note-msg", en.msg || ""));
-    const m = el("div", "note-meta");
-    m.append(el("b", null, en.name || "익명"));
-    const right = el("span", null, fmt(en.at));
-    if (canEdit && gbCanRemove) {
-      const del = el("button", "note-del", "삭제");
-      del.onclick = async () => { del.disabled = true; try { await (await gbBackend()).remove(en.id); } catch { del.disabled = false; } };
-      right.append(" ", del);
+  if (!gbInner || !gbInner.isConnected) return;
+  const list = entries.slice().sort((a, b) => (a.at || 0) - (b.at || 0)); // oldest piece first
+  const rows = Math.max(GB_MIN_ROWS, Math.ceil((list.length + 1) / 3));
+  gbInner.textContent = "";
+  gbInner.style.height = (GB_ROW * (rows - 1) + 132.67) + "px";
+  const layers = [[], [], []], hits = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < 3; c++) {
+    const k = r * 3 + c, en = list[k];
+    const kind = r === 0 ? "top" : r === rows - 1 ? "bot" : "mid";
+    const [bg, fg] = en ? GB_COLORS[k % GB_COLORS.length] : [null, null];
+    const svg = pieceSvg(c, kind, bg);
+    const x = GB_COLX[c], y = r * GB_ROW;
+    svg.style.left = x + "px"; svg.style.top = y + "px";
+    layers[c].push(svg);
+    const hit = el("button", "gb-hit");
+    hit.style.left = x + (c === 0 ? 0 : 1) + "px"; hit.style.top = y + "px";
+    if (en) {
+      hit.setAttribute("aria-label", `${en.name || "익명"}: ${en.msg || ""}`);
+      hit.onclick = () => openNote(en, bg, fg);
+      const m = el("p", "gb-msg", en.msg || ""), n = el("p", "gb-name", en.name || "익명");
+      const tx = x + (c === 0 ? 30 : 36);
+      m.style.left = tx + "px"; m.style.top = y + 39 + "px"; m.style.setProperty("--pt", fg);
+      n.style.left = tx + "px"; n.style.top = y + 105 + "px"; n.style.setProperty("--pt", fg);
+      hits.push(hit, m, n);
+    } else {
+      hit.setAttribute("aria-label", "한마디 남기기");
+      const [nb, nf] = GB_COLORS[k % GB_COLORS.length];
+      hit.onclick = () => openWrite(nb, nf);
+      hits.push(hit);
+      if (k === list.length && gbState === "ok") {
+        const add = el("p", "gb-add", "+\n한마디 남기기"); add.style.whiteSpace = "pre-line";
+        add.style.left = x + (c === 0 ? 10 : 0) + "px"; add.style.top = y + 42 + "px"; hits.push(add);
+      }
     }
-    m.append(right); c.append(m); gbList.append(c);
-  });
+  }
+  // paint order from Figma: middle column, then left, then right (knobs sit over sockets)
+  gbInner.append(...layers[1], ...layers[0], ...layers[2], ...hits);
+  gbStatus.textContent = gbState === "loading" ? "한마디를 불러오는 중이에요…" :
+    gbState === "slow" ? "아직 연결하지 못했어요. 잠시 기다려주세요." :
+    gbState === "off" ? "지금은 방명록에 연결할 수 없어요." :
+    gbState === "error" ? "불러오지 못했어요. 페이지를 다시 열어주세요." : "";
+  gbStatus.hidden = !gbStatus.textContent;
+}
+
+function overlay(bg, fg) {
+  sheet.querySelector(".gb-over")?.remove();
+  const o = el("div", "gb-over");
+  o.style.setProperty("--nc", bg); o.style.setProperty("--nt", fg);
+  const b = el("div", "t-board"); b.style.setProperty("--bs", boardScale());
+  o.append(b); sheet.querySelector(".sheet-in").append(o);
+  return [o, b];
+}
+function openNote(en, bg, fg) {
+  const [o, b] = overlay(bg, fg);
+  gbOpenId = en.id;
+  o.setAttribute("role", "button"); o.setAttribute("aria-label", "목록으로 돌아가기"); o.tabIndex = 0;
+  b.append(el("p", "gb-o-name", en.name || "익명"), el("p", "gb-o-msg", en.msg || ""), el("p", "gb-o-back", "탭하면 돌아가요"));
+  if (canEdit && gbCanRemove) {
+    const row = el("div", "gb-o-row"), del = el("button", "ghost", "이 한마디 지우기");
+    del.onclick = async (e) => { e.stopPropagation(); del.disabled = true; try { await (await gbBackend()).remove(en.id); o.remove(); } catch { del.disabled = false; } };
+    row.append(del); b.append(row);
+  }
+  const back = () => { o.remove(); gbOpenId = null; };
+  o.onclick = (e) => { if (!e.target.closest("button")) back(); };
+  o.onkeydown = (e) => { if (e.key === "Enter" || e.key === "Escape") back(); };
+  o.focus({ preventScroll: true });
+}
+function openWrite(bg, fg) {
+  const [o, b] = overlay(bg, fg);
+  const name = el("input", "gb-o-name"); name.maxLength = 16; name.placeholder = "이름"; name.setAttribute("aria-label", "이름"); name.autocomplete = "nickname";
+  const msg = el("textarea", "gb-o-msg"); msg.maxLength = 200; msg.placeholder = "8기에게 한마디 남겨주세요"; msg.setAttribute("aria-label", "남길 말");
+  const row = el("div", "gb-o-row"), send = el("button", null, "남기기"), cancel = el("button", "ghost", "취소");
+  const note = el("p", "gb-o-note"); note.setAttribute("aria-live", "polite");
+  row.append(send, cancel); b.append(name, msg, row, note);
+  try { name.value = localStorage.getItem("uxo-gb-name") || ""; } catch {}
+  cancel.onclick = () => o.remove();
+  send.onclick = async () => {
+    const nm = name.value.trim(), m = msg.value.trim();
+    if (!nm || !m) { note.textContent = !nm ? "이름을 적어주세요." : "남길 말을 적어주세요."; return; }
+    const be = await gbBackend();
+    if (!be) { note.textContent = "지금은 방명록에 연결할 수 없어요."; return; }
+    send.disabled = true; note.textContent = "남기는 중…";
+    try {
+      await be.add(nm, m);
+      try { localStorage.setItem("uxo-gb-name", nm); } catch {}
+      o.remove();
+    } catch (err) {
+      const c = err && err.code;
+      note.textContent = c === "permission_denied" || c === "not_granted" || c === "42501" ? "이 링크 권한으로는 방명록을 쓸 수 없어요." : "저장하지 못했어요. 잠시 후 다시 눌러주세요.";
+      send.disabled = false;
+    }
+  };
+  (name.value ? msg : name).focus({ preventScroll: true });
 }
 
 async function subscribeGB() {
@@ -1071,7 +1113,7 @@ const dbP = (window.claude?.use ? window.claude.use("db") : Promise.resolve(null
 addEventListener("resize", () => {
   layout();
   if (openIdx >= 0 && !busy) Object.assign(sheet.style, box(sheetTarget()));
-  sheet.querySelector(".t-board")?.style.setProperty("--bs", boardScale());
+  sheet.querySelectorAll(".t-board").forEach((n) => n.style.setProperty("--bs", boardScale()));
 });
 layout();
 startIntro();
