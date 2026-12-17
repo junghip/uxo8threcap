@@ -1271,7 +1271,7 @@ function openCredits() {
   const view = el("div", "gb-roll-view"); view.append(roll);
   o.append(view);
   // Roll up once; when the last line ("모두 수고하셨습니다~") reaches the middle of the screen, go back to the puzzle.
-  const H = o.clientHeight, speed = 130; // px per second
+  const H = o.clientHeight, speed = 200; // px per second
   const last = roll.lastElementChild.querySelector("h3");
   const endY = H / 2 - (last.offsetTop + last.offsetHeight / 2);
   const leave = () => {
