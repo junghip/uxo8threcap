@@ -69,13 +69,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 }
 .disc.is-center .d-pull { opacity: 1; }
 
-/* intro: short labels inside the circles, chrome hidden until the zoom ends */
-.d-intro { position: absolute; inset: 0; display: grid; place-items: center; padding: 18%; text-align: center;
-  font-weight: 900; font-size: calc(var(--d) * 0.15); line-height: 1.05; letter-spacing: -0.04em; text-wrap: balance;
-  opacity: 0; transition: opacity .5s; pointer-events: none; }
-.disc > :not(.d-intro):not(.d-coin):not(.d-heart) { transition: opacity .5s; }
-.intro-labels .d-intro { opacity: 1; }
-.intro-labels .disc > :not(.d-intro):not(.d-coin):not(.d-heart):not(.chips-union):not(.d-big) { opacity: 0; }
+/* intro: shapes only (no text on them), chrome hidden until the zoom ends */
+.disc > :not(.d-coin):not(.d-heart) { transition: opacity .5s; }
+.intro-labels .disc > :not(.d-coin):not(.d-heart) { opacity: 0; }
 .top .count, .pips, .hint { transition: opacity .6s; }
 .intro .top .count, .intro .pips, .intro .hint { opacity: 0; }
 .intro .d-pull, .intro .d-arrow { opacity: 0 !important; }
@@ -316,8 +312,7 @@ const discs = ITEMS.map((it, i) => {
     b.classList.add("heart");
     b.append(img("assets/heart.svg", "d-heart", 318, 294), chipsEl(it), img("assets/arrow.svg", "d-arrow", 24, 66));
   } else {
-    b.innerHTML = `<span class="d-no"></span><span class="d-q"></span><span class="d-pull">↓</span><span class="d-intro"></span>`;
-    b.querySelector(".d-intro").textContent = it.tag;
+    b.innerHTML = `<span class="d-no"></span><span class="d-q"></span><span class="d-pull">↓</span>`;
     b.querySelector(".d-no").textContent = `${it.no} · ${it.tag}`;
     b.querySelector(".d-q").textContent = it.q;
   }
