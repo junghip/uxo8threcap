@@ -619,7 +619,58 @@ function burstDots(host) {
 }
 
 /* ---------- guestbook ---------- */
-let entries = [], gbState = "loading", unsubGB = null;
+// Supabase는 GitHub Pages 버전에서 쓰는 방명록 저장소예요. (Claude 페이지에서는 Claude 저장소를 써요)
+// anon(public) 키는 공개돼도 되는 키예요. 쓰기·읽기 범위는 Supabase의 RLS 정책이 정해요.
+const SUPABASE = {
+  url: "https://dymbkrxxihampxeustsz.supabase.co",
+  anonKey: "sb_publishable__SBaH1OThR9z2MJ3_6AiCA_5XRCXPr5",  // publishable key (공개용)
+};
+
+// One interface over two stores: Claude's db (artifact) or Supabase (GitHub Pages).
+let gbBackendP = null;
+function gbBackend() {
+  if (!gbBackendP) gbBackendP = (async () => {
+    const db = await dbP;
+    if (db) return {
+      add: (name, msg) => db.collection("guestbook").add({ name, msg, at: Date.now() }),
+      remove: (id) => db.doc("guestbook/" + id).delete(),
+      subscribe(onRows, onErr) {
+        return db.collection("guestbook").orderBy("at", "desc").limit(500).onSnapshot(
+          (snap) => onRows(snap.docs.map((d) => ({ id: d.id, ...d.data() })), !snap.metadata.fromCache), onErr);
+      },
+    };
+    if (SUPABASE.url && SUPABASE.anonKey) return supabaseBackend();
+    return null;
+  })().catch(() => null);
+  return gbBackendP;
+}
+function loadScript(src) {
+  return new Promise((res, rej) => { const t = document.createElement("script"); t.src = src; t.onload = res; t.onerror = rej; document.head.appendChild(t); });
+}
+async function supabaseBackend() {
+  if (!window.supabase) await loadScript("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js");
+  const sb = window.supabase.createClient(SUPABASE.url, SUPABASE.anonKey, { auth: { persistSession: false } });
+  const fetchRows = async () => {
+    const { data, error } = await sb.from("guestbook").select("id,name,msg,created_at").order("created_at", { ascending: false }).limit(500);
+    if (error) throw error;
+    return data.map((r) => ({ id: r.id, name: r.name, msg: r.msg, at: Date.parse(r.created_at) }));
+  };
+  return {
+    async add(name, msg) { const { error } = await sb.from("guestbook").insert({ name, msg }); if (error) throw error; },
+    subscribe(onRows, onErr) {
+      let alive = true, failed = false;
+      const pull = () => fetchRows().then((rows) => { if (alive) onRows(rows, true); },
+        (e) => { if (alive && !failed) { failed = true; onErr(e); } });
+      pull();
+      const ch = sb.channel("guestbook-live")
+        .on("postgres_changes", { event: "*", schema: "public", table: "guestbook" }, pull)
+        .subscribe();
+      const poll = setInterval(pull, 30000); // in case realtime is off
+      return () => { alive = false; clearInterval(poll); sb.removeChannel(ch); };
+    },
+  };
+}
+let entries = [], gbState = "loading", unsubGB = null, gbCanRemove = false;
 let gbList = null, gbCount = null, gbNote = null;
 
 function buildGuestbook() {
@@ -652,17 +703,17 @@ function buildGuestbook() {
     e.preventDefault();
     const name = nameIn.value.trim(), msg = msgIn.value.trim();
     if (!name || !msg) { setNote(!name ? "이름을 적어주세요." : "남길 말을 적어주세요.", true); return; }
-    const db = await dbP;
-    if (!db) { setNote("이 화면에서는 방명록을 쓸 수 없어요. claude.ai에 로그인한 상태로 공유 링크를 열어주세요.", true); return; }
+    const be = await gbBackend();
+    if (!be) { setNote("지금은 방명록에 연결할 수 없어요.", true); return; }
     send.disabled = true; setNote("남기는 중…");
     try {
-      await db.collection("guestbook").add({ name, msg, at: Date.now() });
+      await be.add(name, msg);
       msgIn.value = ""; setNote("남겼어요. 고마워요!");
       try { localStorage.setItem("uxo-gb-name", name); } catch {}
       sc.scrollTo({ top: head.offsetTop - 10, behavior: reduce ? "auto" : "smooth" });
     } catch (err) {
       const c = err && err.code;
-      setNote(c === "permission_denied" || c === "not_granted" ? "이 링크 권한으로는 방명록을 쓸 수 없어요. 링크를 공유한 사람에게 쓰기 권한을 요청해주세요." : "저장하지 못했어요. 잠시 후 다시 눌러주세요.", true);
+      setNote(c === "permission_denied" || c === "not_granted" || c === "42501" ? "이 링크 권한으로는 방명록을 쓸 수 없어요. 링크를 공유한 사람에게 쓰기 권한을 요청해주세요." : "저장하지 못했어요. 잠시 후 다시 눌러주세요.", true);
     } finally { send.disabled = false; }
   });
 
@@ -680,7 +731,7 @@ function renderEntries() {
   if (!entries.length) {
     const msg = gbState === "loading" ? "방명록을 불러오는 중이에요…" :
       gbState === "slow" ? "방명록에 아직 연결하지 못했어요. 잠시 기다려주세요." :
-      gbState === "off" ? "방명록은 claude.ai에 로그인한 상태로 공유 링크를 열면 보여요." :
+      gbState === "off" ? "지금은 방명록에 연결할 수 없어요." :
       gbState === "error" ? "방명록을 불러오지 못했어요. 페이지를 다시 열어주세요." :
       "아직 아무도 남기지 않았어요.\n첫 번째 메시지를 남겨주세요!";
     const e = el("div", "gb-empty", msg); e.style.whiteSpace = "pre-line"; gbList.append(e); return;
@@ -693,9 +744,9 @@ function renderEntries() {
     const m = el("div", "note-meta");
     m.append(el("b", null, en.name || "익명"));
     const right = el("span", null, fmt(en.at));
-    if (canEdit) {
+    if (canEdit && gbCanRemove) {
       const del = el("button", "note-del", "삭제");
-      del.onclick = async () => { del.disabled = true; try { (await dbP).doc("guestbook/" + en.id).delete(); } catch { del.disabled = false; } };
+      del.onclick = async () => { del.disabled = true; try { await (await gbBackend()).remove(en.id); } catch { del.disabled = false; } };
       right.append(" ", del);
     }
     m.append(right); c.append(m); gbList.append(c);
@@ -704,14 +755,15 @@ function renderEntries() {
 
 async function subscribeGB() {
   if (unsubGB) return;
-  const db = await dbP;
-  if (!db) { gbState = "off"; renderEntries(); return; }
-  if (openIdx < 0 || !ITEMS[openIdx].guestbook) return;
+  const be = await gbBackend();
+  if (!be) { gbState = "off"; renderEntries(); return; }
+  gbCanRemove = !!be.remove;
+  if (unsubGB || openIdx < 0 || !ITEMS[openIdx].guestbook) return;
   gbState = entries.length ? "ok" : "loading";
   const timer = setTimeout(() => { if (gbState === "loading") { gbState = "slow"; renderEntries(); } }, 10000);
-  unsubGB = db.collection("guestbook").orderBy("at", "desc").limit(500).onSnapshot((snap) => {
-    entries = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    if (!snap.metadata.fromCache) { clearTimeout(timer); gbState = "ok"; }
+  unsubGB = be.subscribe((rows, fresh) => {
+    entries = rows;
+    if (fresh) { clearTimeout(timer); gbState = "ok"; }
     else if (gbState !== "slow") gbState = entries.length ? "ok" : "loading";
     renderEntries();
   }, () => { clearTimeout(timer); gbState = "error"; unsubGB = null; renderEntries(); });
