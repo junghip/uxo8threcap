@@ -659,7 +659,7 @@ function startIntro() {
 
 /* ---------- card sounds ---------- */
 // A card can have a sound that loops seamlessly (Web Audio buffer loop, silent edges trimmed) while it is open.
-const CARD_SOUND = { Q2: "assets/audio/love.m4a" }; // 베스트 커플: 사랑인가요
+const CARD_SOUND = { Q2: "assets/audio/love.mp4" }; // 베스트 커플: 사랑인가요
 let actx = null, sndNow = null;
 const sndData = new Map(), sndDecoded = new Map();
 Object.values(CARD_SOUND).forEach((src) => sndData.set(src, fetch(src).then((r) => r.arrayBuffer()).catch(() => null)));
