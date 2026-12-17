@@ -5,6 +5,7 @@ cd "$(dirname "$0")"
 rm -rf docs && mkdir -p docs/assets
 cp assets/*.svg docs/assets/ && mkdir -p docs/assets/photos && cp assets/photos/*.jpg assets/photos/*.png docs/assets/photos/
 mkdir -p docs/fonts && cp fonts/*.woff2 docs/fonts/
+mkdir -p docs/assets/audio && cp assets/audio/* docs/assets/audio/
 {
   printf '%s\n' '<!doctype html>' '<html lang="ko">' '<head>' '<meta charset="utf-8">' \
     '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">' \
