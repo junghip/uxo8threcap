@@ -3,7 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 rm -rf docs && mkdir -p docs/assets
-cp assets/*.svg docs/assets/ && mkdir -p docs/assets/photos && cp assets/photos/*.jpg docs/assets/photos/
+cp assets/*.svg docs/assets/ && mkdir -p docs/assets/photos && cp assets/photos/*.jpg assets/photos/*.png docs/assets/photos/
 mkdir -p docs/fonts && cp fonts/*.woff2 docs/fonts/
 {
   printf '%s\n' '<!doctype html>' '<html lang="ko">' '<head>' '<meta charset="utf-8">' \

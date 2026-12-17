@@ -78,6 +78,12 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .intro-skip { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); text-align: center;
   font-size: 13px; font-weight: 700; color: var(--fg); opacity: 0; transition: opacity .6s; pointer-events: none; z-index: 30; }
 .intro-labels .intro-skip { opacity: .7; }
+/* Figma 리캡1 logo (4472:1694): 131x44 mark + "UXO 8th Recap" 20px Medium, bottom-left during the intro */
+.intro-logo { position: absolute; z-index: 32; left: max(24px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 72px);
+  display: grid; justify-items: start; gap: 24px; pointer-events: none; opacity: 0; }
+.intro-logo img { display: block; width: 131px; height: 44px; }
+.intro-logo p { margin: 0; font-size: 20px; font-weight: 500; color: #FFFFFF; line-height: 1.2; }
+body:not(:has(.intro)) .intro-logo { display: none; }
 
 /* Q2 heart on the dial — Figma "리캡1" (402x874 frame, heart 318x294, measured against a 318px disc) */
 .disc.heart { background: none; padding: 0; border-radius: 0; color: var(--fg); }
@@ -215,6 +221,9 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* Guestbook */
 .gb .s-q { margin-top: 18px; }
+.gb .sheet-in { padding: calc(env(safe-area-inset-top, 0px) + 40px) 30px calc(env(safe-area-inset-bottom, 0px) + 22px); }
+.gb .s-bottom img { width: 24px; height: 66px; transform: scaleY(-1); }
+.gb .s-bottom span { font-size: 16px; font-weight: 400; }
 .gb-scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 16px -22px 0; padding: 0 22px 12px; touch-action: pan-y; overscroll-behavior: contain; }
 .gb-form { display: grid; gap: 8px; }
 .gb-form input, .gb-form textarea {
@@ -261,6 +270,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   </div>
   <nav class="pips" id="pips" aria-label="질문 선택"></nav>
   <p class="intro-skip">탭하면 바로 시작해요</p>
+  <div class="intro-logo" id="introLogo" aria-label="UXO 8th Recap"><img src="assets/uxo-logo.svg" width="131" height="44" alt=""><p>UXO 8th Recap</p></div>
 </main>
 <div id="probe"></div>
 <div id="sheet" hidden role="dialog" aria-modal="true"></div>
@@ -281,7 +291,18 @@ const ANSWERS = {
     { step: 2, tag: "pxd 첫 발표!", cx: 251.82, cy: 512.41, rot: -10 },
     { step: 4, img: "assets/photos/last-session.jpg", cx: 296.73, cy: 619.04, w: 210, h: 158, rot: 6.9 },
     { step: 4, tag: "마지막 세션...", x: 162, y: 660 },
-    { step: 5, text: "더 많은", cx: 94.5, y: 684, size: 16 },
+    { step: 5, text: "더 많은 추억들은\n@uxo_ewha 계정을\n확인하세요 ^ㅡ^", cx: 87.5, y: 660, size: 16 },
+  ] },
+  Q6: { board: [ // 가장 감동의 순간은? (Figma 4472:1814)
+    { text: "눈물이 왈칵.. 쏟아지던 순간은..", y: 218, size: 24 },
+    { step: 0, img: "assets/photos/handoff.png", x: 48, y: 292, w: 306, h: 313 },
+    { step: 1, text: "이때", y: 631, size: 16 },
+  ] },
+  Q7: { board: [ // UXO의 입담꾼은? (Figma 4472:1921)
+    { text: "이번 기수에서 가장 많이\n발표를 맡은 사람은..", y: 306, size: 24 },
+    { text: "제서윤!!", y: 418, size: 40, weight: 600 },
+    { text: "3번의 프로젝트 모두 발표를 맡았어요", y: 478, size: 20 },
+    { text: "WOW", y: 616, size: 16 },
   ] },
   Q4: { board: [ // UXO의 얼리버드는? (Figma 4471:1632)
     { text: "가장 지각하지 않고,\n제시간에 온 사람은..", y: 311, size: 24 },
@@ -309,6 +330,9 @@ const PAL = {
   violet:  { c: "#6320FF", t: "#FFFFFF", dark: true, chipBg: "#E4D9FF", chip: "#6320FF" }, // Figma PPT
   together:  { c: "#FF3D02", t: "#FFFFFF", dark: true, chipBg: "#FFC0AD", chip: "#FF3D02" }, // Figma 함께 보낸 시간
   earlybird: { c: "#FF4B4B", t: "#FFFFFF", dark: true, chipBg: "#FFB2B2", chip: "#BE001D" }, // Figma 얼리버드
+  moment:  { c: "#9CF0E1", t: "#080909", chipBg: "#FFFFFF", chip: "#4AC7B1", arrow: "assets/arrow-ink.svg" }, // Figma 감동의 순간
+  talk:    { c: "#84EF13", t: "#080909", chipBg: "#EAFFD3", chip: "#7BC928", arrow: "assets/arrow-ink.svg" },   // Figma 입담꾼
+  guest:   { c: "#276EFF", t: "#080909", arrow: "assets/arrow-ink.svg" },                                         // Figma 방명록
   yellow:  { c: "#FFDA35", t: "#000000", chipBg: "#FFF8DF", chip: "#D5A300" }, // Figma 재정왕 coin
   coral:   { c: "#EF5D56", t: "#141414" },
   magenta: { c: "#EA16FF", t: "#FFFFFF", dark: true },
@@ -338,10 +362,21 @@ const ART = {
       { src: "assets/bird-eye.svg", cx: 236.59, cy: 298.59, w: 31.18, h: 31.18 },
       { src: "assets/bird-eye.svg", cx: 143.59, cy: 283.59, w: 31.18, h: 31.18 },
       { src: "assets/bird-beak-a.svg", cx: 185.12, cy: 349.55, w: 41.78, h: 15.85, rot: -12.74 },
-      { src: "assets/bird-worm.svg", cx: 181.5, cy: 332.0, w: 51.88, h: 69.61, rot: -17.33, flipY: true },
+      { src: "assets/bird-worm.svg", cx: 179.13, cy: 327.95, w: 51.88, h: 69.61, rot: -17.33, flipY: true },
       { src: "assets/bird-beak-b.svg", cx: 186.67, cy: 328.49, w: 41.78, h: 15.86, rot: 19.66 },
       { src: "assets/bird-crest-a.svg", cx: 282.04, cy: 232.37, w: 41.78, h: 15.85, rot: 127.69 },
       { src: "assets/bird-crest-b.svg", cx: 271.05, cy: 228.36, w: 41.73, h: 15.87, rot: 97.84 },
+    ],
+  },
+  moment: { // 가장 감동의 순간은? (Figma 4472:1833) — a tear drop
+    chipsAt: [239, 231],
+    parts: [{ src: "assets/moment-drop.svg", cx: 201.5, cy: 343.5, w: 307, h: 415 }],
+  },
+  talk: { // UXO의 입담꾼은? (Figma 4472:1937) — a speech bubble
+    chipsAt: [239, 231],
+    parts: [
+      { src: "assets/talk-tail.svg", cx: 127.75, cy: 521.5, w: 77.5, h: 53 },
+      { src: "assets/talk-body.svg", cx: 200.84, cy: 379.84, w: 317.67, h: 317.67 },
     ],
   },
   ppt: { // PPT로 만리장성을 쌓았다구요? (Figma 4469:1601)
@@ -394,9 +429,9 @@ const ITEMS = [
   { no: "Q3", tag: "함께 보낸 시간", chips: ["우리가", "함께 보낸 시간"], union: ["assets/together-chips.svg", 116], q: "우리가 함께 보낸 시간", pal: PAL.together, art: ART.together },
   { no: "Q4", tag: "얼리버드", chips: ["UXO의", "얼리버드는?"], union: ["assets/earlybird-chips.svg", 106], q: "UXO 8기의 일찍 일어나는 새는 누구일까요?", pal: PAL.earlybird, art: ART.earlybird },
   { no: "Q5", tag: "PPT 장인", chips: ["PPT로", "만리장성을 쌓았다구요?"], union: ["assets/ppt-chips.svg", 166, 52, 14, 25], q: "UXO 8기에서 PPT 장수가 가장 많았던 팀은 어디일까요?", pal: PAL.violet, art: ART.ppt },
-  { no: "Q6", tag: "좋아요 요정", chips: ["UXO의", "좋아요 요정은?"], q: "카톡 좋아요를 가장 많이 눌러주며 우리에게 힘이 되어준 사람은 누구일까요?", pal: PAL.lime },
-  { no: "Q7", tag: "9기 공동대표", chips: ["UXO 9기", "공동대표는?"], q: "UXO 9기 공동대표가 될 사람은 누구일까요?", pal: PAL.mint },
-  { no: "GB", tag: "방명록", q: "UXO 8기에게 한마디 남겨주세요", pal: PAL.blue, guestbook: true },
+  { no: "Q6", tag: "감동의 순간", chips: ["가장", "감동의 순간은?"], union: ["assets/moment-chips.svg", 121, 51, 17, 24], q: "가장 감동의 순간은?", pal: PAL.moment, art: ART.moment },
+  { no: "Q7", tag: "입담꾼", chips: ["UXO의", "입담꾼은?"], union: ["assets/talk-chips.svg", 94], q: "UXO의 입담꾼은?", pal: PAL.talk, art: ART.talk },
+  { no: "GB", tag: "방명록", q: "UXO 8기에게 한마디 남겨주세요", pal: PAL.guest, guestbook: true },
 ];
 const N = ITEMS.length;
 const STEP = Math.PI * 2 / N;
@@ -545,25 +580,41 @@ const INTRO_LAYOUT = [
   { x: 0.69, y: 0.55, s: 0.50, r: -12 }, // Q5
   { x: 0.34, y: 0.64, s: 0.50, r: 6 },   // Q6
   { x: 0.68, y: 0.73, s: 0.46, r: -9 },  // Q7
-  { x: 0.40, y: 0.82, s: 0.48, r: 14 },  // guestbook
+  { x: 0.60, y: 0.85, s: 0.48, r: 14 },  // guestbook (bottom-left stays clear for the logo)
 ];
 const INTRO_FLOAT_END = 6.0, INTRO_ZOOM = 1.6; // seconds: entrance + float, then zoom (≈7.6s total)
 const intro = { on: !reduce, t0: 0, now: 0, zoomAt: INTRO_FLOAT_END, raf: 0 };
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const easeOutBack = (u) => { const c = 1.7; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
 const easeInOut = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
+const easeOutCubic = (u) => 1 - Math.pow(1 - u, 3);
+// Whirlwind: each shape is flung out of the screen centre along a spiral (1.1 turns) to its spot,
+// spinning as it goes; the cluster then keeps swirling gently and "inhales" just before the zoom.
 function introPose(i) {
   const c = INTRO_LAYOUT[i], t = intro.now;
-  const enter = clamp01((t - 0.3 - i * 0.16) / 0.8);
-  const grow = enter > 0 ? easeOutBack(enter) : 0;
+  const enter = clamp01((t - 0.15 - i * 0.13) / 1.4), e = easeOutCubic(enter);
+  const grow = enter > 0 ? easeOutBack(clamp01(enter * 1.15)) : 0;
+  const Cx = W / 2, Cy = H * 0.5;
+  const vx = c.x * W - Cx, vy = c.y * H - Cy;
+  const tf = Math.min(t, intro.zoomAt);
+  const swirl = (1 - e) * Math.PI * 2.2 + Math.sin(tf * 0.7) * 0.07; // spiral in, then a slow sway
+  const pre = clamp01((t - (intro.zoomAt - 0.7)) / 0.7);
+  const radius = e * (1 - 0.12 * Math.sin(pre * Math.PI)) * (1 + 0.03 * Math.sin(tf * 1.1 + i)); // breathe, inhale before zoom
+  const cs = Math.cos(swirl), sn = Math.sin(swirl);
   const bob = Math.sin(t * 1.5 + i * 1.7), sway = Math.sin(t * 0.95 + i * 2.3);
-  const drift = Math.min(t, intro.zoomAt) * 2.2; // slow collective turn while floating
   return {
-    x: c.x * W + sway * 7, y: c.y * H + bob * 10,
-    rot: ((c.r + sway * 5 + drift) * Math.PI) / 180,
+    x: Cx + (vx * cs - vy * sn) * radius + sway * 6 * e,
+    y: Cy + (vx * sn + vy * cs) * radius + bob * 9 * e,
+    rot: ((c.r + sway * 5 + tf * 2.2 + (1 - e) * 540) * Math.PI) / 180,
     s: c.s * Math.max(0.001, grow) * (D ? Math.min(1, (W * 0.78) / D) : 1),
-    op: clamp01(enter * 3),
+    op: clamp01(enter * 4),
   };
+}
+const introLogo = document.getElementById("introLogo");
+function logoTick() { // fade + rise in after the swirl, leave as the zoom starts
+  const t = intro.now, inn = easeOutCubic(clamp01((t - 1.4) / 0.9)), out = clamp01((t - intro.zoomAt) / 0.45);
+  introLogo.style.opacity = inn * (1 - out);
+  introLogo.style.transform = `translateY(${(1 - inn) * 18 - out * 10}px)`;
 }
 function introMix(i) { // 0 = cluster, 1 = dial; Q1 lands first
   const z = clamp01((intro.now - intro.zoomAt) / INTRO_ZOOM);
@@ -574,7 +625,7 @@ function introTick(ts) {
   if (!intro.t0) intro.t0 = ts;
   intro.now = (ts - intro.t0) / 1000;
   if (intro.now >= intro.zoomAt + INTRO_ZOOM * 0.55) app.classList.remove("intro-labels");
-  render();
+  render(); logoTick();
   if (intro.now < intro.zoomAt + INTRO_ZOOM) { intro.raf = requestAnimationFrame(introTick); return; }
   intro.on = false; app.classList.remove("intro"); render();
 }
@@ -652,8 +703,7 @@ addEventListener("keydown", (e) => {
 /* ---------- sheet morph ---------- */
 const box = (r) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
 function targetRect() { return document.getElementById("probe").getBoundingClientRect(); }
-// Question cards follow the Figma "리캡2" frame: full screen, 100px corners. The guestbook keeps an inset card.
-const isTpl = () => openIdx >= 0 && !ITEMS[openIdx].guestbook;
+const isTpl = () => openIdx >= 0; // every card, guestbook included, follows the Figma frame (full screen, 100px corners)
 function sheetTarget() { return isTpl() ? new DOMRect(0, 0, innerWidth, innerHeight) : targetRect(); }
 function sheetRad() { return isTpl() ? 100 : 40; }
 function morph(fromR, toR, fromRad, toRad, dur, easing) {
@@ -825,7 +875,7 @@ function buildQuestion(i) {
   w.append(fx, chipsEl(it));
   if (a?.board) {
     w.append(boardEl(a.board));
-    w.append(img(it.pal.dark ? "assets/arrow.svg" : "assets/arrow-dark.svg", "t-arrow", 24, 66), el("p", "t-close", "위로 올려서 닫아주세요"), x);
+    w.append(img(it.pal.arrow || (it.pal.dark ? "assets/arrow.svg" : "assets/arrow-dark.svg"), "t-arrow", 24, 66), el("p", "t-close", "위로 올려서 닫아주세요"), x);
     return w;
   }
   w.append(el("p", "t-lead", a?.lead || it.q));
@@ -944,7 +994,7 @@ function buildGuestbook() {
   w.append(sc);
 
   const bottom = el("div", "s-bottom grab");
-  bottom.append(el("span", "arr", "↑"), el("span", null, "여기를 위로 올려서 닫기"));
+  bottom.append(img(ITEMS[N - 1].pal.arrow || "assets/arrow.svg", "", 24, 66), el("span", null, "여기를 위로 올려서 닫아주세요"));
   w.append(bottom);
 
   const nameIn = form.querySelector("#gb-name"), msgIn = form.querySelector("#gb-msg"), send = form.querySelector(".gb-send");
@@ -986,7 +1036,7 @@ function renderEntries() {
       "아직 아무도 남기지 않았어요.\n첫 번째 메시지를 남겨주세요!";
     const e = el("div", "gb-empty", msg); e.style.whiteSpace = "pre-line"; gbList.append(e); return;
   }
-  const cardPals = Object.values(PAL).filter((p) => p !== PAL.magenta);
+  const cardPals = Object.values(PAL).filter((p) => p !== PAL.magenta && p !== PAL.guest);
   entries.forEach((en, k) => {
     const c = el("article", "note-card" + ((en.msg || "").length > 48 ? " wide" : ""));
     paint(c, cardPals[k % cardPals.length]);
