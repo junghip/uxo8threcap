@@ -566,26 +566,31 @@ function openCard(i) {
   requestAnimationFrame(() => sheet.classList.add("ready"));
 }
 
-function closeCard(fromRect) {
+function closeCard() {
+  // The card folds up and away like a sheet being put back; the dial shape (heart, coin, circle)
+  // is shown as itself the whole time instead of the card shrinking into a circle first.
   if (openIdx < 0 || busy) return;
   busy = true;
   const i = openIdx;
   const disc = discs[i];
   pull = 0; pos = Math.round(pos); render();
-  const from = fromRect || sheet.getBoundingClientRect();
   sheet.classList.remove("ready");
-  let to = disc.getBoundingClientRect();
-  if (ITEMS[i].heart) {
-    const s = to.width * 0.62;
-    to = new DOMRect(to.left + (to.width - s) / 2, to.top + to.height * 0.18, s, s);
-  }
-  morph(from, to, sheetRad(), to.width / 2, 520, "cubic-bezier(.3, 1.25, .4, 1)").then(() => {
-    sheet.hidden = true; sheet.innerHTML = "";
-    disc.style.visibility = "";
+  disc.style.visibility = "";
+  const t0 = sheet.style.transform || "none", r0 = getComputedStyle(sheet).borderRadius;
+  const done = () => {
+    sheet.hidden = true; sheet.innerHTML = ""; sheet.style.transform = ""; sheet.style.transformOrigin = "";
     openIdx = -1; busy = false;
     disc.focus({ preventScroll: true });
     if (unsubGB) { unsubGB(); unsubGB = null; }
-  });
+  };
+  if (reduce) { done(); return; }
+  disc.animate([{ scale: "0.86", opacity: 0.4 }, { scale: "1", opacity: 1 }],
+    { duration: 520, delay: 120, easing: "cubic-bezier(.2,1.5,.4,1)", fill: "backwards" });
+  sheet.style.transformOrigin = "50% 0";
+  sheet.animate([
+    { transform: t0, borderRadius: r0, opacity: 1 },
+    { transform: "translateY(-6%) scale(0.94, 0.02)", borderRadius: "40px", opacity: 0 },
+  ], { duration: 460, easing: "cubic-bezier(.5,0,.75,0)" }).finished.catch(() => {}).then(done);
 }
 
 /* drag the open card upward to close */
@@ -611,8 +616,7 @@ function endSheet() {
   const v = (b[1] - a[1]) / Math.max(1, b[0] - a[0]);
   const dy = sg.dy || 0; sg = null;
   if (dy < -90 || v < -0.7) {
-    const rect = sheet.getBoundingClientRect();
-    closeCard(rect);
+    closeCard();
   } else if (dy < 0) {
     const t = sheet.style.transform, br = sheet.style.borderRadius;
     sheet.style.transform = ""; sheet.style.borderRadius = sheetRad() + "px";
