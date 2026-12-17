@@ -103,7 +103,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .disc.art { background: none; padding: 0; border-radius: 0; color: var(--fg); }
 .d-art { position: absolute; inset: 0; pointer-events: none; }
 .d-art > *, .art-spin > * { position: absolute; display: block; max-width: none; }
-.art-spin { position: absolute; inset: 0; animation: spin linear infinite; }
+.art-spin { position: absolute; inset: 0; animation-name: spin; animation-iteration-count: infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .art-spin { animation: none; } }
 .art-text { font-family: "Archivo Black", var(--f-kr); color: #FFFFFF; line-height: 1.5; } /* Figma: [KIM]WILDgag Bold */
@@ -332,10 +332,10 @@ const ART = {
     parts: [
       { src: "assets/together-polygon.svg", cx: 201, cy: 408.47, w: 294.45, h: 287.05, flipY: true },
       { src: "assets/together-hub.svg", cx: 203.22, cy: 388.32, w: 50.33, h: 50.33, hub: true },
-      // clock hands spin around the hub (spin = seconds per full turn)
-      { box: "#000", cx: 214.93, cy: 362.75, w: 18.28, h: 68.8, rot: 22.05, spin: 36 },
-      { box: "#000", cx: 239.79, cy: 396.55, w: 9.07, h: 92.92, rot: 106.99, spin: 12 },
-      { box: "#000", cx: 169.54, cy: 425.84, w: 7.19, h: 97.55, rot: 40.43, spin: 4 },
+      // clock hands tick around the hub every TICK seconds; tick = degrees per tick
+      { box: "#000", cx: 214.93, cy: 362.75, w: 18.28, h: 68.8, rot: 22.05, tick: 6 },
+      { box: "#000", cx: 239.79, cy: 396.55, w: 9.07, h: 92.92, rot: 106.99, tick: 12 },
+      { box: "#000", cx: 169.54, cy: 425.84, w: 7.19, h: 97.55, rot: 40.43, tick: 30 },
       { text: "U", x: 231.97, y: 280.97, size: 27.68 },
       { text: "X", x: 293.92, y: 404.87, size: 27.68 },
       { text: "O", x: 110, y: 457, size: 27.68 },
@@ -363,6 +363,7 @@ const ART = {
   },
 };
 const ARTBOX = { x: 42, y: 217, s: 318 };
+const TICK = 0.5; // seconds between clock-hand ticks
 const pct = (v) => (v / ARTBOX.s) * 100 + "%";
 function artEl(spec) {
   const root = document.createElement("div");
@@ -384,11 +385,12 @@ function artEl(spec) {
       if (p.flipY) t.push("scaleY(-1)");
       if (t.length) n.style.transform = t.join(" ");
     }
-    if (p.spin && spec.hubAt) { // wrap in a full-box layer that turns around the hub
-      const layer = document.createElement("div");
+    if (p.tick && spec.hubAt) { // wrap in a full-box layer that ticks around the hub
+      const layer = document.createElement("div"), steps = Math.round(360 / p.tick);
       layer.className = "art-spin";
       layer.style.transformOrigin = `${pct(spec.hubAt[0] - ARTBOX.x)} ${pct(spec.hubAt[1] - ARTBOX.y)}`;
-      layer.style.animationDuration = p.spin + "s";
+      layer.style.animationDuration = steps * TICK + "s";
+      layer.style.animationTimingFunction = `steps(${steps}, end)`;
       layer.appendChild(n); root.appendChild(layer); return;
     }
     root.appendChild(n);
@@ -782,18 +784,13 @@ function chipsEl(it) {
   return c;
 }
 
-// Collage entrance: photos drop in from above one at a time (top to bottom); each caption pops after its photo.
-const DROP_START = 520, DROP_GAP = 260; // ms: after the card has opened, between photos
+// Collage entrance: photos fade in gently one after another (top to bottom); each caption fades in after its photo.
+const DROP_START = 450, DROP_GAP = 380, FADE = 900; // ms
 function dropIn(node, step, kind) {
   if (step == null || reduce) return;
-  const delay = DROP_START + step * DROP_GAP + (kind === "tag" ? 300 : 0);
-  if (kind === "photo") {
-    node.animate([{ transform: "translateY(-420px)", opacity: 0 }, { transform: "translateY(0)", opacity: 1, offset: 0.6 }, { transform: "translateY(0)", opacity: 1 }],
-      { duration: 760, delay, easing: "cubic-bezier(.2,1.25,.4,1)", fill: "backwards" });
-  } else {
-    node.animate([{ scale: "0.3", opacity: 0 }, { scale: "1", opacity: 1 }],
-      { duration: 420, delay, easing: "cubic-bezier(.2,1.6,.4,1)", fill: "backwards" });
-  }
+  const delay = DROP_START + step * DROP_GAP + (kind === "tag" ? FADE * 0.5 : 0);
+  node.animate([{ opacity: 0 }, { opacity: 1 }],
+    { duration: kind === "photo" ? FADE : FADE * 0.6, delay, easing: "ease-out", fill: "backwards" });
 }
 const boardScale = () => Math.min(innerWidth / 402, innerHeight / 874);
 function boardEl(items) {
