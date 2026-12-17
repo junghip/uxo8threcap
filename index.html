@@ -232,6 +232,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .gb-msg { display: -webkit-box; -webkit-line-clamp: 2; text-overflow: ellipsis; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .gb-name { text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gb-name.is-empty { opacity: .9; }
+.gb-thanks { position: absolute; margin: 0; translate: 0 -50%; font-size: 16px; line-height: 1.4; letter-spacing: -0.02em; white-space: nowrap; color: var(--pt); pointer-events: none; }
 .gb-logo { position: absolute; width: 128px; display: grid; justify-items: center; gap: 12px; pointer-events: none; }
 .gb-logo img { width: 64px; height: auto; }
 .gb-logo p { margin: 0; font-size: 16px; font-weight: 400; line-height: 1.2; color: #FFFFFF; }
@@ -1130,7 +1131,7 @@ function renderEntries() {
   for (let r = 0; r < GB_ROWS; r++) for (let c = 0; c < 3; c++) {
     const k = r * 3 + c, who = GB_NAMES[k], en = latest.get(k);
     const kind = r === 0 ? "top" : r === GB_ROWS - 1 ? "bot" : "mid";
-    const [pc, pt] = who ? GB_COLORS[k] : [GB_LOGO_FILL, "#FFFFFF"]; // this piece's own colour
+    const [pc, pt] = who ? GB_COLORS[k] : [GB_LOGO_FILL, "#080909"]; // this piece's own colour
     const [bg, fg] = en || !who ? [pc, pt] : [null, "#FFFFFF"];
     const svg = pieceSvg(c, kind, bg);
     const x = GB_COLX[c], y = r * GB_ROW;
@@ -1138,11 +1139,10 @@ function renderEntries() {
     const tx = x + (c === 0 ? 30 : 41), tw = Math.min(x + 132, 402) - 10 - tx, ty = y + (r === 0 ? 44 : 41); // top row: below the 100px corner curve
     svg.style.left = x + "px"; svg.style.top = y + "px";
     layers[c].push(svg);
-    if (!who) { // last piece: logo
-      const logo = el("div", "gb-logo");
-      logo.style.left = x + 2 + "px"; logo.style.top = y + 30 + "px";
-      logo.append(img("assets/uxo-logo.svg", "", 131, 44), el("p", null, "UXO 8th"));
-      hits.push(logo); continue;
+    if (!who) { // last piece: "Thanks to.." on orange, centred in the piece body
+      const t = el("p", "gb-thanks", "Thanks to..");
+      t.style.left = tx + "px"; t.style.width = tw + "px"; t.style.top = y + 66 + "px"; t.style.setProperty("--pt", pt);
+      hits.push(t); continue;
     }
     const hit = el("button", "gb-hit");
     hit.style.left = x + (c === 0 ? 0 : 1) + "px"; hit.style.top = y + "px";
