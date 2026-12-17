@@ -1,0 +1,724 @@
+<title>UXO 8기 연말결산</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Gothic+A1:wght@400;500;600;700;900&display=swap">
+<style>
+/* Layout: one-screen app. A dial of 8 discs turns on a wheel whose hub sits below the screen;
+   the top disc is pulled down and morphs into a full-screen card. Single dark look by choice;
+   each disc carries one of 8 ball colors (set per item in JS as --c / --t). */
+:root {
+  --bg: #000000;
+  --fg: #F4F4F4;
+  --line: #3A3A3A;
+  --paper: #FFFFFF;
+  --ink: #141414;
+  --orange: #FF4006;
+  --lemon: #F7D155;
+  --f-display: "Archivo Black", "Gothic A1", system-ui, sans-serif;
+  --f-kr: "Gothic A1", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--f-kr); overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  word-break: keep-all;
+}
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+
+#app {
+  position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none;
+  overflow: hidden;
+}
+.top {
+  position: absolute; left: 0; right: 0; top: 0; z-index: 30;
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+  pointer-events: none;
+}
+.brand { font-family: var(--f-display); font-size: 15px; line-height: 1.05; letter-spacing: -0.01em; text-transform: uppercase; }
+.brand b { color: var(--orange); font-weight: 400; }
+.count { font-family: var(--f-display); font-size: 15px; font-variant-numeric: tabular-nums; }
+.count span { color: var(--orange); }
+
+#dial { position: absolute; inset: 0; }
+.disc {
+  position: absolute; left: 0; top: 0; width: var(--d); height: var(--d);
+  border-radius: 50%; will-change: transform;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: calc(var(--d) * 0.035); padding: calc(var(--d) * 0.16);
+  text-align: center; transform-origin: 50% 50%;
+}
+.disc, #sheet { background: var(--c); color: var(--t); }
+.d-no {
+  font-family: var(--f-display); font-size: calc(var(--d) * 0.058);
+  padding: 0.2em 0.7em 0.15em; border-radius: 99px; background: var(--paper); color: var(--ink);
+}
+.d-q { font-weight: 900; font-size: calc(var(--d) * 0.074); line-height: 1.32; letter-spacing: -0.03em; text-wrap: balance; }
+.d-big { font-family: var(--f-display); font-size: calc(var(--d) * 0.15); line-height: 0.92; letter-spacing: -0.02em; }
+.d-sub { font-weight: 700; font-size: calc(var(--d) * 0.05); opacity: .8; }
+.d-pull {
+  position: absolute; bottom: calc(var(--d) * 0.07); left: 50%; translate: -50% 0;
+  font-family: var(--f-display); font-size: calc(var(--d) * 0.07);
+  animation: nudge 1.6s ease-in-out infinite; opacity: 0; transition: opacity .3s;
+}
+.disc.is-center .d-pull { opacity: 1; }
+
+/* Q2 heart on the dial — Figma "리캡1" (402x874 frame, heart 318x294, measured against a 318px disc) */
+.disc.heart { background: none; padding: 0; border-radius: 0; color: var(--fg); }
+.d-heart { position: absolute; left: 0; top: 12.6%; width: 100%; height: 92.4%; pointer-events: none; }
+.disc.heart .chips-union { position: absolute; left: 62%; top: 4.4%; font-size: calc(var(--d) * 0.0503); }
+/* Q1 coin on the dial — Figma "재정왕": coin 318 at y221, label 85x51 at (+6,+18), arrow at y645 */
+.disc.coin { background: none; padding: 0; color: var(--fg); }
+.d-coin { position: absolute; left: 0; top: 1.3%; width: 100%; height: 100%; pointer-events: none; }
+.disc.coin .chips-union { position: absolute; left: 1.9%; top: 7%; font-size: calc(var(--d) * 0.0503); }
+.disc.coin .d-arrow { top: 133.3%; }
+.d-arrow { position: absolute; left: 50%; top: 134.7%; width: 7.55%; height: auto; translate: -50% 0;
+  opacity: 0; transition: opacity .3s; animation: nudge 1.6s ease-in-out infinite; pointer-events: none; }
+.disc.is-center .d-arrow { opacity: 1; }
+
+/* stacked label chips (generic) */
+.chips { display: grid; justify-items: start; gap: 3px; font-size: 16px; }
+.chip {
+  background: color-mix(in srgb, var(--c) 22%, #FFFFFF); color: var(--chip);
+  font-weight: 500; letter-spacing: -0.02em; line-height: 1.19; padding: 0.25em 0.625em; border-radius: 0.94em;
+}
+.chip + .chip { margin-left: 1.0625em; }
+/* fused chip shape exported from Figma (Union 121x51) — "UXO의 / 베스트 커플은?" */
+.chips-union { display: block; position: relative; width: 7.5625em; height: 3.1875em; font-size: 16px;
+  background: 0 0 / 100% 100% no-repeat; color: var(--chip); }
+.chips-union span { position: absolute; font-weight: 500; font-size: 0.94em; line-height: 1.27; white-space: nowrap; letter-spacing: -0.05em; }
+.chips-union span:first-child { left: 0.625em; top: 0.25em; }
+.chips-union span:last-child { left: 1.6875em; top: 1.75em; }
+
+/* answer card — Figma "리캡2": full screen, 100px corners; positions in % of the 874px frame */
+.tpl { padding: 0; text-align: center; }
+.tpl > * { position: absolute; left: 50%; translate: -50% 0; }
+.tpl .chips, .tpl .chips-union { top: 62px; }
+.t-x { left: auto; right: max(40px, env(safe-area-inset-right, 0px)); top: calc(env(safe-area-inset-top, 0px) + 40px); translate: none; }
+.t-lead { top: 35.9%; width: calc(100% - 48px); margin: 0; font-size: 24px; font-weight: 400; line-height: 1.5; letter-spacing: -0.02em; text-wrap: balance; }
+.t-ans { top: 42.6%; width: calc(100% - 32px); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 47px;
+  font-size: 40px; font-weight: 600; line-height: 1.5; letter-spacing: -0.01em; z-index: 2;
+  animation: pop .7s .25s cubic-bezier(.2,1.6,.4,1) both; }
+.t-ans.is-empty { font-family: var(--f-display); font-size: 96px; line-height: 1; }
+/* 재정왕2 ranks: lead y260, 1등 y362 (32px), 후원 문구 y410, 2등 y448, 3등 y504 (28px), comment y616 */
+.has-ranks .t-lead { top: 29.7%; white-space: pre-line; }
+.t-ranks { top: 41.4%; width: calc(100% - 32px); z-index: 2; display: flex; flex-direction: column; align-items: center; }
+.t-rank { margin: 14px 0 0; font-size: 28px; font-weight: 500; line-height: 1.5; letter-spacing: -0.02em; white-space: nowrap; }
+.t-rank.is-first { margin: 0; font-size: 32px; font-weight: 600; }
+.t-rank-sub { margin: 0; font-size: 16px; font-weight: 400; line-height: 1.5; }
+.has-ranks .t-comment { top: 70.5%; }
+.t-comment { top: 61.6%; width: calc(100% - 48px); margin: 0; font-size: 16px; font-weight: 400; line-height: 1.5; white-space: pre-line; z-index: 2; }
+.t-mid { top: 30%; bottom: 25%; width: 100%; }
+.t-arrow { bottom: 72px; width: 24px; height: 66px; scale: 1 -1; animation: liftUp 1.6s ease-in-out infinite; }
+@keyframes liftUp { 0%,100% { translate: -50% 0; } 50% { translate: -50% -6px; } }
+.t-close { bottom: calc(37px + env(safe-area-inset-bottom, 0px) * .4); margin: 0; font-size: 16px; font-weight: 400; line-height: 1.5; white-space: nowrap; }
+@keyframes nudge { 0%,100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+
+.hint {
+  position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  pointer-events: none; transition: opacity .5s;
+}
+.hint svg { width: 150px; height: 46px; overflow: visible; }
+.hint path { fill: none; stroke: var(--fg); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.hint p { margin: 0; font-size: 13px; font-weight: 700; color: var(--fg); letter-spacing: -0.01em; }
+.hint p em { font-style: normal; background: var(--lemon); color: var(--ink); padding: 1px 5px; border-radius: 4px; }
+.hint.faded { opacity: 0; }
+.hint svg { animation: sway 2.4s ease-in-out infinite; }
+@keyframes sway { 0%,100% { transform: translateX(8px); } 50% { transform: translateX(-8px); } }
+
+.pips {
+  position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+  display: flex; justify-content: center; gap: 6px; z-index: 30;
+}
+.pip { width: 8px; height: 8px; border-radius: 99px; background: var(--line); transition: width .35s cubic-bezier(.2,1,.3,1), background .35s; padding: 0; }
+.pip.on { width: 26px; background: var(--c); }
+
+/* ---------- Sheet (opened card) ---------- */
+#probe { position: fixed; visibility: hidden; pointer-events: none;
+  top: calc(env(safe-area-inset-top, 0px) + 8px); bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  left: max(8px, env(safe-area-inset-left, 0px)); right: max(8px, env(safe-area-inset-right, 0px)); }
+#sheet {
+  position: fixed; z-index: 50; overflow: hidden; touch-action: none;
+  border-radius: 40px; will-change: left, top, width, height, transform;
+}
+.sheet-in {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  padding: 22px 22px 18px; opacity: 0; transition: opacity .28s ease;
+}
+#sheet.ready .sheet-in { opacity: 1; transition-delay: .12s; }
+.s-top { display: flex; justify-content: space-between; align-items: center; }
+.s-no { font-family: var(--f-display); font-size: 14px; padding: 6px 12px 5px; border-radius: 99px; background: var(--paper); color: var(--ink); }
+.s-x { width: 40px; height: 40px; border-radius: 50%; background: rgba(20,20,20,.1); font-size: 20px; line-height: 1; display: grid; place-items: center; }
+.is-dark .s-x { background: rgba(255,255,255,.18); }
+.s-q { margin: 22px 0 0; font-weight: 900; font-size: clamp(24px, 7vw, 34px); line-height: 1.3; letter-spacing: -0.035em; text-wrap: balance; }
+.s-hint { margin: 10px 0 0; font-size: 14px; font-weight: 700; opacity: .7; }
+.s-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; position: relative; min-height: 0; }
+.reveal {
+  font-weight: 900; font-size: 19px; letter-spacing: -0.02em;
+  background: var(--paper); color: var(--ink); border-radius: 99px; padding: 18px 30px;
+  transition: transform .2s cubic-bezier(.2,1,.3,1);
+}
+.reveal:active { transform: scale(.94); }
+.qmark { font-family: var(--f-display); font-size: min(46vw, 230px); line-height: .8; color: currentColor; }
+.answer {
+  font-weight: 900; font-size: clamp(40px, 15vw, 84px); line-height: 1.08; letter-spacing: -0.05em; text-align: center;
+  text-wrap: balance; position: relative; z-index: 2;
+  animation: pop .7s cubic-bezier(.2,1.6,.4,1) both;
+}
+.answer.empty { font-size: clamp(22px, 7vw, 32px); letter-spacing: -0.03em; opacity: .8; }
+@keyframes pop { from { transform: scale(.3) rotate(-8deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.edit-btn { font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; opacity: .75; position: relative; z-index: 2; }
+.edit-row { display: flex; gap: 6px; width: 100%; max-width: 340px; position: relative; z-index: 2; }
+.edit-row input { flex: 1; min-width: 0; font: 700 16px var(--f-kr); padding: 12px 14px; border-radius: 14px; border: 0; background: var(--paper); color: var(--ink); }
+.edit-row button { font-weight: 900; font-size: 15px; padding: 0 16px; border-radius: 14px; background: var(--ink); color: var(--paper); }
+.s-bottom { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-top: 8px; font-size: 13px; font-weight: 700; }
+.s-bottom .arr { font-family: var(--f-display); font-size: 22px; animation: lift 1.6s ease-in-out infinite; }
+@keyframes lift { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.dot { position: absolute; border-radius: 50%; pointer-events: none; z-index: 1; }
+
+/* Guestbook */
+.gb .s-q { margin-top: 18px; }
+.gb-scroll { flex: 1; min-height: 0; overflow-y: auto; margin: 16px -22px 0; padding: 0 22px 12px; touch-action: pan-y; overscroll-behavior: contain; }
+.gb-form { display: grid; gap: 8px; }
+.gb-form input, .gb-form textarea {
+  width: 100%; box-sizing: border-box; font: 400 16px var(--f-kr); color: var(--ink); background: var(--paper);
+  border: 0; border-radius: 18px; padding: 14px 16px; resize: none;
+}
+.gb-form textarea { min-height: 92px; line-height: 1.5; }
+.gb-form .row { display: flex; gap: 8px; align-items: center; }
+.gb-form .row input { flex: 1; min-width: 0; }
+.gb-send { flex: none; font-weight: 900; font-size: 16px; background: var(--ink); color: var(--paper); border-radius: 18px; padding: 14px 20px; }
+.gb-send:disabled { opacity: .45; }
+.gb-note { font-size: 13px; font-weight: 700; line-height: 1.5; margin: 2px 4px 0; min-height: 1.5em; opacity: .85; }
+.gb-note.err { opacity: 1; text-decoration: underline; text-underline-offset: 3px; }
+.gb-head { display: flex; justify-content: space-between; align-items: baseline; margin: 22px 2px 10px; }
+.gb-head h3 { margin: 0; font-family: var(--f-display); font-size: 15px; font-weight: 400; letter-spacing: .02em; }
+.gb-head span { font-size: 13px; opacity: .8; font-variant-numeric: tabular-nums; }
+.gb-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.note-card { border-radius: 22px; padding: 14px 14px 12px; background: var(--c); color: var(--t); display: flex; flex-direction: column; gap: 8px; min-width: 0; position: relative;
+  animation: pop .55s cubic-bezier(.2,1.4,.4,1) both; }
+.note-card.wide { grid-column: span 2; }
+.note-msg { font-size: 15px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; }
+.note-meta b { font-weight: 900; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note-del { font-size: 12px; opacity: .6; text-decoration: underline; }
+.gb-empty { grid-column: span 2; text-align: center; padding: 34px 10px; font-size: 14px; font-weight: 700; line-height: 1.6; border-radius: 22px; background: var(--bg); color: var(--fg); }
+.gb .s-bottom { touch-action: none; padding: 10px 0 2px; }
+.grab { touch-action: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .d-pull, .hint svg, .s-bottom .arr { animation: none; }
+  .answer, .note-card { animation-duration: .01s; }
+}
+</style>
+
+<main id="app" aria-label="UXO 8기 연말결산">
+  <header class="top">
+    <div class="brand">UXO <b>8th</b><br>Year-end 2026</div>
+    <div class="count" aria-live="polite"><span id="cur">1</span> / 8</div>
+  </header>
+  <div id="dial"></div>
+  <div class="hint" id="hint">
+    <svg viewBox="0 0 150 46" aria-hidden="true"><path d="M140 40 C 110 6, 50 2, 12 30 M12 30 L 26 30 M12 30 L 18 17"/></svg>
+    <p>좌우로 돌리고, <em>아래로 당겨</em> 열어보세요</p>
+  </div>
+  <nav class="pips" id="pips" aria-label="질문 선택"></nav>
+</main>
+<div id="probe"></div>
+<div id="sheet" hidden role="dialog" aria-modal="true"></div>
+
+<script>
+// 정답 카드 템플릿: lead(윗줄) / names(큰 이름, heart:true면 사이에 하트) 또는 ranks(순위 목록) / comment(아랫줄)
+// 아직 없는 질문은 질문 문장과 "?"가 보여요.
+const ANSWERS = {
+  Q1: { lead: "UXO의 재정에\n가장 많은 보탬이 된 TOP3..", comment: "치킨 먹기 전에 세분께 감사인사를..ㅎㅎ",
+        ranks: [{ text: "1등.. 박서연 님", sub: "19000원 후원 감사합니다" }, { text: "2등.. 한서영님" }, { text: "3등.. 백연재님" }] },
+  Q2: { lead: "가장 팀을 같이 많이 한 두사람은..", names: ["연재", "유진"], heart: true, comment: "두사람은 모든 팀프로젝트를\n함께 했네요..ㅎㄷㄷ" },
+};
+
+// 공 팔레트 8색: c = 공 색, t = 그 위 글자색
+const PAL = {
+  orange:  { c: "#FF4006", t: "#141414" },
+  blue:    { c: "#172ABF", t: "#FFFFFF", dark: true },
+  lime:    { c: "#9FEC4E", t: "#141414" },
+  mint:    { c: "#B2EEE2", t: "#141414" },
+  violet:  { c: "#5D24F8", t: "#FFFFFF", dark: true },
+  yellow:  { c: "#FFDA35", t: "#000000", chipBg: "#FFF8DF", chip: "#D5A300" }, // Figma 재정왕 coin
+  coral:   { c: "#EF5D56", t: "#141414" },
+  magenta: { c: "#EA16FF", t: "#FFFFFF", dark: true },
+};
+const ITEMS = [
+  { no: "Q1", tag: "재정 지킴이", chips: ["UXO의", "큰 손은?"], union: ["assets/big-hand-chips.svg", 85], q: "UXO 8기 재정에 가장 도움이 많이 된 사람은 누구일까요?", pal: PAL.yellow, coin: true },
+  { no: "Q2", tag: "베스트 커플", chips: ["UXO의", "베스트 커플은?"], union: ["assets/best-couple-chips.svg", 121], q: "UXO 8기에서 가장 많이 같은 팀이 된 베스트 커플은 누구일까요?", pal: PAL.magenta, heart: true },
+  { no: "Q3", tag: "인스타 단골", chips: ["UXO 인스타의", "단골 얼굴은?"], q: "UXO 인스타그램 사진에 가장 많이 담긴 사람은 누구일까요?", pal: PAL.lime },
+  { no: "Q4", tag: "얼리버드", chips: ["UXO의", "일찍 일어나는 새는?"], q: "UXO 8기의 일찍 일어나는 새는 누구일까요?", pal: PAL.mint },
+  { no: "Q5", tag: "PPT 장인", chips: ["UXO의", "PPT 장인 팀은?"], q: "UXO 8기에서 PPT 장수가 가장 많았던 팀은 어디일까요?", pal: PAL.violet },
+  { no: "Q6", tag: "좋아요 요정", chips: ["UXO의", "좋아요 요정은?"], q: "카톡 좋아요를 가장 많이 눌러주며 우리에게 힘이 되어준 사람은 누구일까요?", pal: PAL.orange },
+  { no: "Q7", tag: "9기 공동대표", chips: ["UXO 9기", "공동대표는?"], q: "UXO 9기 공동대표가 될 사람은 누구일까요?", pal: PAL.coral },
+  { no: "GB", tag: "방명록", q: "UXO 8기에게 한마디 남겨주세요", pal: PAL.blue, guestbook: true },
+];
+const N = ITEMS.length;
+const STEP = Math.PI * 2 / N;
+const COLORS = Object.values(PAL).map((p) => p.c);
+const paint = (node, p) => {
+  node.style.setProperty("--c", p.c); node.style.setProperty("--t", p.t);
+  node.style.setProperty("--chip", p.chip || (p.dark ? p.c : "#141414"));
+  if (p.chipBg) node.style.setProperty("--chip-bg", p.chipBg);
+};
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const app = document.getElementById("app");
+const dial = document.getElementById("dial");
+const sheet = document.getElementById("sheet");
+const hint = document.getElementById("hint");
+const pipsEl = document.getElementById("pips");
+const curEl = document.getElementById("cur");
+
+let W, H, D, R, cx, cy;
+let pos = 0, pull = 0;
+let openIdx = -1, busy = false;
+
+/* ---------- build discs ---------- */
+const discs = ITEMS.map((it, i) => {
+  const b = document.createElement("button");
+  b.className = "disc";
+  paint(b, it.pal);
+  b.dataset.i = i;
+  b.setAttribute("aria-label", it.guestbook ? "방명록 열기" : `${it.no} ${it.q}`);
+  if (it.guestbook) {
+    b.innerHTML = `<span class="d-no">8 / 8</span><span class="d-big">GUEST<br>BOOK</span><span class="d-sub">방명록 남기기</span><span class="d-pull">↓</span>`;
+  } else if (it.coin) {
+    b.classList.add("coin");
+    b.append(img("assets/coin.svg", "d-coin", 318, 318), chipsEl(it), img("assets/arrow.svg", "d-arrow", 24, 66));
+  } else if (it.heart) {
+    b.classList.add("heart");
+    b.append(img("assets/heart.svg", "d-heart", 318, 294), chipsEl(it), img("assets/arrow.svg", "d-arrow", 24, 66));
+  } else {
+    b.innerHTML = `<span class="d-no"></span><span class="d-q"></span><span class="d-pull">↓</span>`;
+    b.querySelector(".d-no").textContent = `${it.no} · ${it.tag}`;
+    b.querySelector(".d-q").textContent = it.q;
+  }
+  dial.appendChild(b);
+  return b;
+});
+const pips = ITEMS.map((it, i) => {
+  const p = document.createElement("button");
+  p.className = "pip"; paint(p, it.pal); p.setAttribute("aria-label", it.guestbook ? "방명록" : it.no);
+  p.addEventListener("click", (e) => { e.stopPropagation(); goTo(i); });
+  pipsEl.appendChild(p); return p;
+});
+
+/* ---------- layout & render ---------- */
+function layout() {
+  W = innerWidth; H = innerHeight;
+  D = Math.min(W * 0.78, H * 0.47, 440);
+  cx = W / 2; cy = Math.max(H * 0.42, D / 2 + 90);
+  R = Math.max(D * 1.15, W * 0.9);
+  dial.style.setProperty("--d", D + "px");
+  hint.style.top = (cy + D / 2 + Math.min(40, H * 0.04)) + "px";
+  render();
+}
+const wrap = (r) => ((r % N) + N + N / 2) % N - N / 2;
+const idx = () => ((Math.round(pos) % N) + N) % N;
+let lastIdx = -1;
+function render() {
+  discs.forEach((el, i) => {
+    const rel = wrap(i - pos);
+    const a = Math.abs(rel);
+    const th = rel * STEP;
+    const x = cx + R * Math.sin(th) - D / 2;
+    let y = cy + R * (1 - Math.cos(th)) - D / 2;
+    let sx = 1, sy = 1;
+    if (a < 0.5) {
+      const k = 1 - a * 2;
+      y += pull * k;
+      sy = 1 + (pull / 900) * k; sx = 1 - (pull / 1800) * k;
+    }
+    el.style.transform = `translate(${x}px, ${y}px) rotate(${th}rad) scale(${sx}, ${sy})`;
+    el.style.opacity = a > 2.4 ? 0 : 1;
+    el.style.zIndex = 20 - Math.round(a * 4);
+    el.classList.toggle("is-center", a < 0.3);
+    el.tabIndex = a < 0.5 ? 0 : -1;
+  });
+  const i = idx();
+  if (i !== lastIdx) {
+    lastIdx = i;
+    curEl.textContent = i + 1;
+    pips.forEach((p, j) => p.classList.toggle("on", j === i));
+  }
+}
+
+/* ---------- springs ---------- */
+function makeSpring(get, set, eps) {
+  let raf = 0;
+  return {
+    to(target, v0 = 0, k = 190, c = 25, done) {
+      cancelAnimationFrame(raf);
+      if (reduce) { set(target); done && done(); return; }
+      let x = get(), v = v0, last = performance.now();
+      const step = (t) => {
+        const dt = Math.min(0.032, (t - last) / 1000); last = t;
+        v += (-k * (x - target) - c * v) * dt; x += v * dt;
+        if (Math.abs(x - target) < eps && Math.abs(v) < eps * 10) { set(target); done && done(); return; }
+        set(x); raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    },
+    stop() { cancelAnimationFrame(raf); }
+  };
+}
+const posSpring = makeSpring(() => pos, (v) => { pos = v; render(); }, 0.0008);
+const pullSpring = makeSpring(() => pull, (v) => { pull = v; render(); }, 0.05);
+
+function goTo(i) {
+  const cur = pos;
+  const d = wrap(i - cur);
+  posSpring.to(cur + d, 0, 150, 22);
+  fadeHint();
+}
+let hintGone = false;
+function fadeHint() { if (!hintGone) { hintGone = true; hint.classList.add("faded"); } }
+
+/* ---------- dial gestures ---------- */
+let g = null;
+app.addEventListener("pointerdown", (e) => {
+  if (openIdx >= 0 || busy || e.target.closest(".pip")) return;
+  posSpring.stop(); pullSpring.stop();
+  g = { x: e.clientX, y: e.clientY, t: e.timeStamp, pos0: pos, pull0: pull, mode: null, samples: [[e.timeStamp, e.clientX, e.clientY]], target: e.target.closest(".disc") };
+  app.setPointerCapture(e.pointerId);
+});
+app.addEventListener("pointermove", (e) => {
+  if (!g) return;
+  const dx = e.clientX - g.x, dy = e.clientY - g.y;
+  if (!g.mode && Math.hypot(dx, dy) > 8) {
+    g.mode = Math.abs(dx) > Math.abs(dy) ? "rot" : (dy > 0 && Math.abs(wrap(pos - Math.round(pos))) < 0.2 ? "pull" : "none");
+    if (g.mode === "pull") { posSpring.to(Math.round(pos)); }
+  }
+  g.samples.push([e.timeStamp, e.clientX, e.clientY]);
+  if (g.samples.length > 6) g.samples.shift();
+  if (g.mode === "rot") {
+    pos = g.pos0 - (dx / R) / STEP; render(); fadeHint();
+  } else if (g.mode === "pull") {
+    const d = Math.max(0, dy);
+    pull = 170 * (1 - Math.exp(-d / 260)); render();
+  }
+});
+function velocity() {
+  const s = g.samples; if (s.length < 2) return [0, 0];
+  const a = s[0], b = s[s.length - 1]; const dt = Math.max(1, b[0] - a[0]);
+  return [(b[1] - a[1]) / dt, (b[2] - a[2]) / dt]; // px/ms
+}
+function endGesture() {
+  if (!g) return;
+  const [vx, vy] = velocity();
+  if (g.mode === "rot") {
+    const vPos = -(vx * 1000 / R) / STEP; // items per second
+    let target = Math.round(pos + vPos * 0.18);
+    target = Math.max(Math.round(pos) - 2, Math.min(Math.round(pos) + 2, target));
+    posSpring.to(target, vPos, 170, 24);
+  } else if (g.mode === "pull") {
+    if (pull > 70 || vy > 0.6) openCard(idx());
+    else pullSpring.to(0, 0, 260, 18);
+  } else if (!g.mode && g.target) {
+    const i = +g.target.dataset.i;
+    if (Math.abs(wrap(i - pos)) < 0.5) { pull = 0; render(); openCard(i); } else goTo(i);
+  } else {
+    posSpring.to(Math.round(pos));
+    pullSpring.to(0);
+  }
+  g = null;
+}
+app.addEventListener("pointerup", endGesture);
+app.addEventListener("pointercancel", () => { if (g) { g.mode = g.mode === "pull" ? "cancel" : g.mode; endGesture(); } });
+
+addEventListener("keydown", (e) => {
+  if (openIdx >= 0) { if (e.key === "Escape") closeCard(); return; }
+  if (e.key === "ArrowRight") goTo(idx() + 1);
+  else if (e.key === "ArrowLeft") goTo(idx() - 1);
+  else if (e.key === "ArrowDown" || ((e.key === "Enter" || e.key === " ") && e.target.closest?.(".disc"))) { e.preventDefault(); openCard(idx()); }
+});
+
+/* ---------- sheet morph ---------- */
+const box = (r) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+function targetRect() { return document.getElementById("probe").getBoundingClientRect(); }
+// Question cards follow the Figma "리캡2" frame: full screen, 100px corners. The guestbook keeps an inset card.
+const isTpl = () => openIdx >= 0 && !ITEMS[openIdx].guestbook;
+function sheetTarget() { return isTpl() ? new DOMRect(0, 0, innerWidth, innerHeight) : targetRect(); }
+function sheetRad() { return isTpl() ? 100 : 40; }
+function morph(fromR, toR, fromRad, toRad, dur, easing) {
+  Object.assign(sheet.style, box(toR), { borderRadius: toRad + "px", transform: "" });
+  if (reduce) return Promise.resolve();
+  return sheet.animate(
+    [{ ...box(fromR), borderRadius: fromRad + "px" }, { ...box(toR), borderRadius: toRad + "px" }],
+    { duration: dur, easing }
+  ).finished.catch(() => {});
+}
+
+function openCard(i) {
+  if (openIdx >= 0 || busy) return;
+  busy = true; openIdx = i; fadeHint();
+  posSpring.stop(); pullSpring.stop();
+  pos = Math.round(pos); render();
+  const it = ITEMS[i];
+  const disc = discs[i];
+  let r = disc.getBoundingClientRect();
+  if (it.heart) { // grow out of the heart's body instead of its square box
+    const s = r.width * 0.62;
+    r = new DOMRect(r.left + (r.width - s) / 2, r.top + r.height * 0.18, s, s);
+  }
+  const d = Math.min(r.width, r.height);
+  sheet.className = (it.pal.dark ? "is-dark" : "") + (it.guestbook ? " gb" : "");
+  paint(sheet, it.pal);
+  sheet.setAttribute("aria-label", it.guestbook ? "방명록" : it.no + " 질문");
+  sheet.innerHTML = "";
+  sheet.appendChild(it.guestbook ? buildGuestbook() : buildQuestion(i));
+  sheet.hidden = false;
+  disc.style.visibility = "hidden";
+  morph(r, sheetTarget(), d / 2, sheetRad(), 620, "cubic-bezier(.2, 1, .25, 1)").then(() => {
+    busy = false;
+    sheet.classList.add("ready");
+    pull = 0; render();
+    sheet.querySelector(".s-x")?.focus({ preventScroll: true });
+  });
+  requestAnimationFrame(() => sheet.classList.add("ready"));
+}
+
+function closeCard(fromRect) {
+  if (openIdx < 0 || busy) return;
+  busy = true;
+  const i = openIdx;
+  const disc = discs[i];
+  pull = 0; pos = Math.round(pos); render();
+  const from = fromRect || sheet.getBoundingClientRect();
+  sheet.classList.remove("ready");
+  let to = disc.getBoundingClientRect();
+  if (ITEMS[i].heart) {
+    const s = to.width * 0.62;
+    to = new DOMRect(to.left + (to.width - s) / 2, to.top + to.height * 0.18, s, s);
+  }
+  morph(from, to, sheetRad(), to.width / 2, 520, "cubic-bezier(.3, 1.25, .4, 1)").then(() => {
+    sheet.hidden = true; sheet.innerHTML = "";
+    disc.style.visibility = "";
+    openIdx = -1; busy = false;
+    disc.focus({ preventScroll: true });
+    if (unsubGB) { unsubGB(); unsubGB = null; }
+  });
+}
+
+/* drag the open card upward to close */
+let sg = null;
+sheet.addEventListener("pointerdown", (e) => {
+  if (busy) return;
+  if (e.target.closest("button, input, textarea, a")) return;
+  if (sheet.classList.contains("gb") && !e.target.closest(".grab")) return;
+  sg = { y: e.clientY, s: [[e.timeStamp, e.clientY]] };
+  sheet.setPointerCapture(e.pointerId);
+});
+sheet.addEventListener("pointermove", (e) => {
+  if (!sg) return;
+  const dy = Math.min(0, e.clientY - sg.y);
+  sg.dy = dy; sg.s.push([e.timeStamp, e.clientY]); if (sg.s.length > 6) sg.s.shift();
+  const k = -dy;
+  sheet.style.transform = `translateY(${-k * 0.75}px) scale(${1 - k / 2400})`;
+  sheet.style.borderRadius = (sheetRad() + k * 0.25) + "px";
+});
+function endSheet() {
+  if (!sg) return;
+  const a = sg.s[0], b = sg.s[sg.s.length - 1];
+  const v = (b[1] - a[1]) / Math.max(1, b[0] - a[0]);
+  const dy = sg.dy || 0; sg = null;
+  if (dy < -90 || v < -0.7) {
+    const rect = sheet.getBoundingClientRect();
+    closeCard(rect);
+  } else if (dy < 0) {
+    const t = sheet.style.transform, br = sheet.style.borderRadius;
+    sheet.style.transform = ""; sheet.style.borderRadius = sheetRad() + "px";
+    if (!reduce) sheet.animate([{ transform: t, borderRadius: br }, { transform: "none", borderRadius: sheetRad() + "px" }], { duration: 420, easing: "cubic-bezier(.2,1.5,.4,1)" });
+  }
+}
+sheet.addEventListener("pointerup", endSheet);
+sheet.addEventListener("pointercancel", endSheet);
+
+/* ---------- question card (fixed answer template) ---------- */
+let canEdit = false;
+
+function el(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+function img(src, cls, w, h) { const n = document.createElement("img"); n.src = src; n.alt = ""; n.className = cls; n.width = w; n.height = h; n.setAttribute("aria-hidden", "true"); n.draggable = false; return n; }
+function chipsEl(it) {
+  if (it.union) { // exact Figma label shape
+    const c = el("div", "chips-union");
+    c.style.backgroundImage = `url("${it.union[0]}")`;
+    c.style.width = it.union[1] / 16 + "em";
+    it.chips.forEach((t) => c.append(el("span", null, t)));
+    return c;
+  }
+  const c = el("div", "chips");
+  it.chips.forEach((t) => c.append(el("span", "chip", t)));
+  return c;
+}
+
+function buildQuestion(i) {
+  const it = ITEMS[i];
+  const a = ANSWERS[it.no];
+  const w = el("div", "sheet-in tpl" + (a?.ranks ? " has-ranks" : ""));
+  const x = el("button", "s-x t-x", "✕"); x.setAttribute("aria-label", "닫기"); x.onclick = () => closeCard();
+  const fx = el("div", "t-mid");
+  w.append(fx, chipsEl(it));
+  w.append(el("p", "t-lead", a?.lead || it.q));
+  if (a?.ranks) { // Figma 재정왕2: 1등 크게 + 후원 문구, 2·3등
+    const list = el("div", "t-ranks");
+    a.ranks.forEach((r, k) => {
+      list.append(el("p", "t-rank" + (k === 0 ? " is-first" : ""), r.text));
+      if (r.sub) list.append(el("p", "t-rank-sub", r.sub));
+    });
+    w.append(list);
+  } else {
+    const row = el("div", "t-ans" + (a ? "" : " is-empty"));
+    const names = a?.names?.length ? a.names : ["?"];
+    names.forEach((n, k) => {
+      if (k) row.append(el("span", "t-sep", a?.heart ? "♥\uFE0E" : "·"));
+      row.append(el("span", "t-name", n));
+    });
+    w.append(row);
+  }
+  const comment = a ? a.comment : "정답은 곧 공개!";
+  if (comment) w.append(el("p", "t-comment", comment));
+  w.append(img(it.pal.dark ? "assets/arrow.svg" : "assets/arrow-dark.svg", "t-arrow", 24, 66), el("p", "t-close", "위로 올려서 닫아주세요"), x);
+  return w;
+}
+
+function burstDots(host) {
+  if (reduce) return;
+  const r = host.getBoundingClientRect();
+  for (let k = 0; k < 34; k++) {
+    const d = el("span", "dot");
+    const s = 8 + Math.random() * 16;
+    d.style.width = d.style.height = s + "px";
+    d.style.left = r.width / 2 - s / 2 + "px"; d.style.top = r.height / 2 - s / 2 + "px";
+    d.style.background = COLORS[k % COLORS.length];
+    host.appendChild(d);
+    const ang = Math.random() * Math.PI * 2, dist = 80 + Math.random() * Math.min(r.width, r.height) * 0.55;
+    const tx = Math.cos(ang) * dist, ty = Math.sin(ang) * dist;
+    d.animate([{ transform: "translate(0,0) scale(.2)", opacity: 1 }, { transform: `translate(${tx}px, ${ty}px) scale(1)`, opacity: 1, offset: .75 }, { transform: `translate(${tx}px, ${ty + 24}px) scale(1)`, opacity: .85 }],
+      { duration: 900 + Math.random() * 500, easing: "cubic-bezier(.1,.9,.3,1)", fill: "forwards" });
+  }
+}
+
+/* ---------- guestbook ---------- */
+let entries = [], gbState = "loading", unsubGB = null;
+let gbList = null, gbCount = null, gbNote = null;
+
+function buildGuestbook() {
+  const w = el("div", "sheet-in");
+  const top = el("div", "s-top grab");
+  top.append(el("span", "s-no", "8 / 8 · 방명록"));
+  const x = el("button", "s-x", "✕"); x.setAttribute("aria-label", "닫기"); x.onclick = () => closeCard();
+  top.append(x);
+  const q = el("h2", "s-q grab", "UXO 8기에게\n한마디 남겨주세요"); q.style.whiteSpace = "pre-line";
+  w.append(top, q);
+
+  const sc = el("div", "gb-scroll");
+  const form = el("form", "gb-form");
+  form.innerHTML = `<textarea id="gb-msg" maxlength="200" placeholder="한 해 동안 고마웠던 마음, 9기에게 하고 싶은 말…" aria-label="방명록 내용"></textarea>
+    <div class="row"><input id="gb-name" maxlength="16" placeholder="이름" aria-label="이름" autocomplete="nickname"><button class="gb-send" type="submit">남기기</button></div>`;
+  gbNote = el("p", "gb-note");
+  const head = el("div", "gb-head");
+  head.append(el("h3", null, "MESSAGES")); gbCount = el("span"); head.append(gbCount);
+  gbList = el("div", "gb-list");
+  sc.append(form, gbNote, head, gbList);
+  w.append(sc);
+
+  const bottom = el("div", "s-bottom grab");
+  bottom.append(el("span", "arr", "↑"), el("span", null, "여기를 위로 올려서 닫기"));
+  w.append(bottom);
+
+  const nameIn = form.querySelector("#gb-name"), msgIn = form.querySelector("#gb-msg"), send = form.querySelector(".gb-send");
+  try { nameIn.value = localStorage.getItem("uxo-gb-name") || ""; } catch {}
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = nameIn.value.trim(), msg = msgIn.value.trim();
+    if (!name || !msg) { setNote(!name ? "이름을 적어주세요." : "남길 말을 적어주세요.", true); return; }
+    const db = await dbP;
+    if (!db) { setNote("이 화면에서는 방명록을 쓸 수 없어요. claude.ai에 로그인한 상태로 공유 링크를 열어주세요.", true); return; }
+    send.disabled = true; setNote("남기는 중…");
+    try {
+      await db.collection("guestbook").add({ name, msg, at: Date.now() });
+      msgIn.value = ""; setNote("남겼어요. 고마워요!");
+      try { localStorage.setItem("uxo-gb-name", name); } catch {}
+      sc.scrollTo({ top: head.offsetTop - 10, behavior: reduce ? "auto" : "smooth" });
+    } catch (err) {
+      const c = err && err.code;
+      setNote(c === "permission_denied" || c === "not_granted" ? "이 링크 권한으로는 방명록을 쓸 수 없어요. 링크를 공유한 사람에게 쓰기 권한을 요청해주세요." : "저장하지 못했어요. 잠시 후 다시 눌러주세요.", true);
+    } finally { send.disabled = false; }
+  });
+
+  renderEntries();
+  subscribeGB();
+  return w;
+}
+function setNote(t, err) { if (!gbNote) return; gbNote.textContent = t; gbNote.classList.toggle("err", !!err); }
+
+function fmt(ts) { const d = new Date(ts); return isNaN(d) ? "" : `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, "0")}`; }
+function renderEntries() {
+  if (!gbList || !gbList.isConnected) return;
+  gbList.textContent = "";
+  gbCount.textContent = entries.length ? entries.length + "개" : "";
+  if (!entries.length) {
+    const msg = gbState === "loading" ? "방명록을 불러오는 중이에요…" :
+      gbState === "slow" ? "방명록에 아직 연결하지 못했어요. 잠시 기다려주세요." :
+      gbState === "off" ? "방명록은 claude.ai에 로그인한 상태로 공유 링크를 열면 보여요." :
+      gbState === "error" ? "방명록을 불러오지 못했어요. 페이지를 다시 열어주세요." :
+      "아직 아무도 남기지 않았어요.\n첫 번째 메시지를 남겨주세요!";
+    const e = el("div", "gb-empty", msg); e.style.whiteSpace = "pre-line"; gbList.append(e); return;
+  }
+  const cardPals = Object.values(PAL).filter((p) => p !== PAL.magenta);
+  entries.forEach((en, k) => {
+    const c = el("article", "note-card" + ((en.msg || "").length > 48 ? " wide" : ""));
+    paint(c, cardPals[k % cardPals.length]);
+    c.append(el("div", "note-msg", en.msg || ""));
+    const m = el("div", "note-meta");
+    m.append(el("b", null, en.name || "익명"));
+    const right = el("span", null, fmt(en.at));
+    if (canEdit) {
+      const del = el("button", "note-del", "삭제");
+      del.onclick = async () => { del.disabled = true; try { (await dbP).doc("guestbook/" + en.id).delete(); } catch { del.disabled = false; } };
+      right.append(" ", del);
+    }
+    m.append(right); c.append(m); gbList.append(c);
+  });
+}
+
+async function subscribeGB() {
+  if (unsubGB) return;
+  const db = await dbP;
+  if (!db) { gbState = "off"; renderEntries(); return; }
+  if (openIdx < 0 || !ITEMS[openIdx].guestbook) return;
+  gbState = entries.length ? "ok" : "loading";
+  const timer = setTimeout(() => { if (gbState === "loading") { gbState = "slow"; renderEntries(); } }, 10000);
+  unsubGB = db.collection("guestbook").orderBy("at", "desc").limit(500).onSnapshot((snap) => {
+    entries = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    if (!snap.metadata.fromCache) { clearTimeout(timer); gbState = "ok"; }
+    else if (gbState !== "slow") gbState = entries.length ? "ok" : "loading";
+    renderEntries();
+  }, () => { clearTimeout(timer); gbState = "error"; unsubGB = null; renderEntries(); });
+}
+
+/* ---------- capabilities ---------- */
+const dbP = (window.claude?.use ? window.claude.use("db") : Promise.resolve(null)).catch(() => null);
+(window.claude?.use ? window.claude.use("user") : Promise.resolve(null)).catch(() => null).then(async (u) => {
+  canEdit = !!(u && (await u.canEdit().catch(() => false)));
+  if (canEdit) renderEntries();
+});
+
+addEventListener("resize", () => {
+  layout();
+  if (openIdx >= 0 && !busy) Object.assign(sheet.style, box(sheetTarget()));
+});
+layout();
+</script>
