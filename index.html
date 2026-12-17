@@ -1052,17 +1052,18 @@ const GB_PIECES = {"0":{"top":[162.749,159.382,"M131.497 48.4601C131.914 33.2948
 const GB_COLX = [0, 134.6885, 270.3774], GB_ROW = 136.17, GB_ROWS = 4;
 // one piece per member, in order; the last piece holds the UXO 8th logo
 const GB_NAMES = ["민영", "하은", "서윤", "은재", "은서", "예은", "연재", "서영", "서연", "유진", "지유"];
-// 12 colours from the recap palette, shuffled once with a fixed seed so every viewer sees the same "random" order.
-// A colour goes to a member when they first write, so no two pieces share a colour.
+// 11 colours from the recap palette (one per member, none shared), shuffled once with a fixed seed so the
+// pairing looks random but every viewer sees the same colour for the same person. Orange is kept for the logo piece.
 const GB_COLORS = (() => {
   const c = [["#FF2882", "#FFFFFF"], ["#90E2FF", "#080909"], ["#84EF13", "#080909"], ["#FFDA35", "#080909"],
-    ["#6320FF", "#FFFFFF"], ["#FF4006", "#FFFFFF"], ["#9CF0E1", "#080909"], ["#276EFF", "#FFFFFF"],
+    ["#6320FF", "#FFFFFF"], ["#9CF0E1", "#080909"], ["#276EFF", "#FFFFFF"],
     ["#EA16FF", "#FFFFFF"], ["#FFB2B2", "#080909"], ["#172ABF", "#FFFFFF"], ["#C8DAFF", "#080909"]];
   let seed = 8;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; }
   return c;
 })();
+const GB_LOGO_FILL = "#FF3D02";
 const SVGNS = "http://www.w3.org/2000/svg";
 
 function buildGuestbook() {
@@ -1102,30 +1103,28 @@ function pieceSvg(col, kind, fill) {
 }
 
 const normName = (n) => (n || "").replace(/\s+/g, "");
-// latest message per member + colour by order of their first message
+// latest message per member; each member has their own fixed colour
 function gbPeople() {
   const list = entries.slice().sort((a, b) => (a.at || 0) - (b.at || 0));
-  const latest = new Map(), first = [];
+  const latest = new Map();
   list.forEach((en) => {
     const k = GB_NAMES.indexOf(normName(en.name));
-    if (k < 0) return;
-    if (!latest.has(k)) first.push(k);
-    latest.set(k, en);
+    if (k >= 0) latest.set(k, en);
   });
-  const color = new Map(first.map((k, i) => [k, GB_COLORS[i % GB_COLORS.length]]));
-  return { latest, color, next: GB_COLORS[first.length % GB_COLORS.length] };
+  return { latest };
 }
 
 function renderEntries() {
   if (!gbInner || !gbInner.isConnected) return;
-  const { latest, color, next } = gbPeople();
+  const { latest } = gbPeople();
   gbInner.textContent = "";
   gbInner.style.height = (GB_ROW * (GB_ROWS - 1) + 132.67) + "px";
   const layers = [[], [], []], hits = [];
   for (let r = 0; r < GB_ROWS; r++) for (let c = 0; c < 3; c++) {
     const k = r * 3 + c, who = GB_NAMES[k], en = latest.get(k);
     const kind = r === 0 ? "top" : r === GB_ROWS - 1 ? "bot" : "mid";
-    const [bg, fg] = en ? color.get(k) : [null, "#FFFFFF"];
+    const [pc, pt] = who ? GB_COLORS[k] : [GB_LOGO_FILL, "#FFFFFF"]; // this piece's own colour
+    const [bg, fg] = en || !who ? [pc, pt] : [null, "#FFFFFF"];
     const svg = pieceSvg(c, kind, bg);
     const x = GB_COLX[c], y = r * GB_ROW;
     // text box inside the piece body: 10px padding, and clear of the knob that pokes in from the left/top
@@ -1151,7 +1150,7 @@ function renderEntries() {
       hits.push(hit, m, n);
     } else {
       hit.setAttribute("aria-label", `${who}의 한마디 남기기`);
-      hit.onclick = () => openWrite(who, next[0], next[1]);
+      hit.onclick = () => openWrite(who, pc, pt);
       n.classList.add("is-empty");
       hits.push(hit, n);
     }
