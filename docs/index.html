@@ -668,7 +668,7 @@ const CARD_SOUND = {
 };
 let actx = null, sndNow = null;
 const sndData = new Map(), sndDecoded = new Map();
-Object.values(CARD_SOUND).forEach((src) => sndData.set(src, fetch(src).then((r) => r.arrayBuffer()).catch(() => null)));
+[...Object.values(CARD_SOUND), "assets/audio/credits.mp4"].forEach((src) => sndData.set(src, fetch(src).then((r) => r.arrayBuffer()).catch(() => null)));
 function audioUnlock() { // must run inside a user gesture (iOS)
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
@@ -1259,6 +1259,8 @@ const GB_CREDITS = [
 ];
 function openCredits() {
   const [o, b] = overlay("#000000", "#FFFFFF");
+  playCardSound("assets/audio/credits.mp4"); // 엔딩크레딧
+  const shut = () => { stopCardSound(); o.remove(); };
   b.remove();
   o.classList.add("gb-credits-page");
   o.setAttribute("role", "button"); o.setAttribute("aria-label", "크레딧 닫기"); o.tabIndex = 0;
@@ -1277,14 +1279,15 @@ function openCredits() {
   const endY = H / 2 - (last.offsetTop + last.offsetHeight / 2);
   const leave = () => {
     if (!o.isConnected) return;
-    if (reduce) { o.remove(); return; }
+    if (reduce) { shut(); return; }
+    stopCardSound();
     o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: "ease" }).finished.then(() => o.remove(), () => o.remove());
   };
   if (!reduce) roll.animate([{ transform: `translateY(${H}px)` }, { transform: `translateY(${endY}px)` }],
     { duration: ((H - endY) / speed) * 1000, easing: "linear", fill: "forwards" }).finished.then(() => setTimeout(leave, 700), () => {});
   else { view.style.overflowY = "auto"; roll.style.position = "static"; }
-  o.onclick = () => o.remove();
-  o.onkeydown = (e) => { if (e.key === "Enter" || e.key === "Escape") o.remove(); };
+  o.onclick = shut;
+  o.onkeydown = (e) => { if (e.key === "Enter" || e.key === "Escape") shut(); };
   o.focus({ preventScroll: true });
 }
 function openWrite(who, bg, fg, prev) {
