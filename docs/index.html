@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="preload" href="fonts/FreesentationVF-subset.woff2" as="font" type="font/woff2" crossorigin>
+<style>@font-face{font-family:"FreesentationVF";src:url("fonts/FreesentationVF-subset.woff2") format("woff2");font-weight:100 800;font-display:swap}</style>
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.4 system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
 </head>
 <body>
@@ -24,7 +26,7 @@
   --orange: #FF4006;
   --lemon: #F7D155;
   --f-display: "Archivo Black", "Gothic A1", system-ui, sans-serif;
-  --f-kr: "Gothic A1", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  --f-kr: "FreesentationVF", "Gothic A1", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   color-scheme: dark;
 }
 html, body { height: 100%; }
@@ -101,6 +103,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .chips-union { display: block; position: relative; width: 7.5625em; height: 3.1875em; font-size: 16px;
   background: 0 0 / 100% 100% no-repeat; color: var(--chip); }
 .chips-union span { position: absolute; font-weight: 500; font-size: 0.94em; line-height: 1.27; white-space: nowrap; letter-spacing: -0.05em; }
+.has-fs .chips-union span { font-size: 1em; letter-spacing: 0; line-height: 1.19; } /* Figma values once Freesentation is loaded */
 .chips-union span:first-child { left: 0.625em; top: 0.25em; }
 .chips-union span:last-child { left: 1.6875em; top: 1.75em; }
 
@@ -781,6 +784,11 @@ addEventListener("resize", () => {
   if (openIdx >= 0 && !busy) Object.assign(sheet.style, box(sheetTarget()));
 });
 layout();
+// The GitHub build bundles FreesentationVF; mark the page once it has really loaded.
+document.fonts?.load('16px "FreesentationVF"').then(() => {
+  if ([...document.fonts].some((f) => f.family.replace(/"/g, "") === "FreesentationVF" && f.status === "loaded"))
+    document.documentElement.classList.add("has-fs");
+}).catch(() => {});
 </script>
 </body>
 </html>
