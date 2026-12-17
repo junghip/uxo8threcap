@@ -1286,7 +1286,7 @@ function openCredits() {
   });
   const view = el("div", "gb-roll-view"); view.append(roll);
   o.append(view);
-  const H = o.clientHeight, h = roll.offsetHeight, speed = 80; // px per second
+  const H = o.clientHeight, h = roll.offsetHeight, speed = 130; // px per second
   if (!reduce) roll.animate([{ transform: `translateY(${H}px)` }, { transform: `translateY(${-h}px)` }],
     { duration: ((H + h) / speed) * 1000, iterations: Infinity, easing: "linear" });
   else { view.style.overflowY = "auto"; roll.style.position = "static"; }
