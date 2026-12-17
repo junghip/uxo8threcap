@@ -88,8 +88,8 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 /* intro: shapes only (no text on them), chrome hidden until the zoom ends */
 .disc > :not(.d-coin):not(.d-heart):not(.d-art) { transition: opacity .5s; }
 .intro-labels .disc > :not(.d-coin):not(.d-heart):not(.d-art) { opacity: 0; }
-.top .count, .pips, .hint { transition: opacity .6s; }
-.intro .top .count, .intro .pips, .intro .hint { opacity: 0; }
+.top .count, .pips { transition: opacity .6s; }
+.intro .top .count, .intro .pips { opacity: 0; }
 .intro .d-pull, .intro .d-arrow { opacity: 0 !important; }
 .intro-skip { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); text-align: center;
   font-size: 13px; font-weight: 700; color: var(--fg); opacity: 0; transition: opacity .6s; pointer-events: none; z-index: 30; }
@@ -167,16 +167,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .t-close { bottom: calc(37px + env(safe-area-inset-bottom, 0px) * .4); margin: 0; font-size: 16px; font-weight: 400; line-height: 1.5; white-space: nowrap; }
 @keyframes nudge { 0%,100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
 
-.hint {
-  position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 8px;
-  pointer-events: none; transition: opacity .5s;
-}
-.hint svg { width: 150px; height: 46px; overflow: visible; }
-.hint path { fill: none; stroke: var(--fg); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.hint p { margin: 0; font-size: 13px; font-weight: 700; color: var(--fg); letter-spacing: -0.01em; }
-.hint p em { font-style: normal; }
-.hint.faded { opacity: 0; }
-.hint svg { animation: sway 2.4s ease-in-out infinite; }
 @keyframes sway { 0%,100% { transform: translateX(8px); } 50% { transform: translateX(-8px); } }
 
 .pips {
@@ -282,7 +272,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 .grab { touch-action: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  .d-pull, .hint svg, .s-bottom .arr { animation: none; }
+  .d-pull, .s-bottom .arr { animation: none; }
   .answer, .note-card { animation-duration: .01s; }
 }
 </style>
@@ -293,10 +283,6 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
     <div class="count" aria-live="polite"><span id="cur">1</span> / 8</div>
   </header>
   <div id="dial"></div>
-  <div class="hint" id="hint">
-    <svg viewBox="0 0 150 46" aria-hidden="true"><path d="M140 40 C 110 6, 50 2, 12 30 M12 30 L 26 30 M12 30 L 18 17"/></svg>
-    <p>좌우로 돌리고, <em>아래로 당겨</em> 열어보세요</p>
-  </div>
   <nav class="pips" id="pips" aria-label="질문 선택"></nav>
   <p class="intro-skip">탭하면 바로 시작해요</p>
 </main>
@@ -481,7 +467,6 @@ const app = document.getElementById("app");
 const dial = document.getElementById("dial");
 const sheet = document.getElementById("sheet");
 const backdrop = document.getElementById("backdrop");
-const hint = document.getElementById("hint");
 const pipsEl = document.getElementById("pips");
 const curEl = document.getElementById("cur");
 // Haptic tick per dial step: Vibration API on Android; on iOS (no vibrate) toggling a hidden
@@ -541,7 +526,6 @@ function layout() {
   cx = W / 2; cy = Math.max(H * 0.42, D / 2 + 90);
   R = Math.max(D * 1.15, W * 0.9);
   dial.style.setProperty("--d", D + "px");
-  hint.style.top = (cy - D / 2 + D * 1.333 + D * 0.21 + 14) + "px"; // below the Figma ↓ arrow
   render();
 }
 const wrap = (r) => ((r % N) + N + N / 2) % N - N / 2;
@@ -614,7 +598,7 @@ function goTo(i) {
   fadeHint();
 }
 let hintGone = false;
-function fadeHint() { if (!hintGone) { hintGone = true; hint.classList.add("faded"); } }
+function fadeHint() {} // the swipe hint was removed
 
 /* ---------- intro: all 8 float together, then zoom into Q1 ---------- */
 // Cluster pose per item, as fractions of the screen; s = size relative to a dial disc.
