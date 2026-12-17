@@ -1270,9 +1270,17 @@ function openCredits() {
   });
   const view = el("div", "gb-roll-view"); view.append(roll);
   o.append(view);
-  const H = o.clientHeight, h = roll.offsetHeight, speed = 130; // px per second
-  if (!reduce) roll.animate([{ transform: `translateY(${H}px)` }, { transform: `translateY(${-h}px)` }],
-    { duration: ((H + h) / speed) * 1000, iterations: Infinity, easing: "linear" });
+  // Roll up once; when the last line ("모두 수고하셨습니다~") reaches the middle of the screen, go back to the puzzle.
+  const H = o.clientHeight, speed = 130; // px per second
+  const last = roll.lastElementChild.querySelector("h3");
+  const endY = H / 2 - (last.offsetTop + last.offsetHeight / 2);
+  const leave = () => {
+    if (!o.isConnected) return;
+    if (reduce) { o.remove(); return; }
+    o.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 450, easing: "ease" }).finished.then(() => o.remove(), () => o.remove());
+  };
+  if (!reduce) roll.animate([{ transform: `translateY(${H}px)` }, { transform: `translateY(${endY}px)` }],
+    { duration: ((H - endY) / speed) * 1000, easing: "linear", fill: "forwards" }).finished.then(() => setTimeout(leave, 700), () => {});
   else { view.style.overflowY = "auto"; roll.style.position = "static"; }
   o.onclick = () => o.remove();
   o.onkeydown = (e) => { if (e.key === "Enter" || e.key === "Escape") o.remove(); };
